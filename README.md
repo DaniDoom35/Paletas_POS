@@ -1,0 +1,1 @@
+# Paletas_POS
