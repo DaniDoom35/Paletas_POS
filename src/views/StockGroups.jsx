@@ -1,7 +1,9 @@
 import React, { useState, useRef } from "react";
 import { Plus, ChevronDown, X } from "lucide-react";
 import { db } from "../db";
-import { adjust } from "../services/stock";
+import { folio } from "../services/drawer";
+import { flavors } from "./Treat";
+import { adjust, describeMoves, unclassified } from "../services/stock";
 export const group = (p) =>
   p.family ||
   (/^(helado|cazuelita|paleta|agua) /i.test(p.name)
@@ -17,6 +19,7 @@ export default function StockGroups({ items, branch, user, load, q }) {
     [msg, M] = useState(""),
     [active, A] = useState(null),
     [log, L] = useState([]),
+    [filter, F] = useState("*"),
     modal = useRef(),
     detail = useRef();
   const groups = new Map();
@@ -102,14 +105,48 @@ export default function StockGroups({ items, branch, user, load, q }) {
   }
   async function history(x) {
     A(x);
+    F("*");
+    const moves = await db.inventoryMovements
+      .where("productId")
+      .equals(x.id)
+      .filter((m) => m.branchId === branch)
+      .toArray();
+    const recorded = new Set(moves.map((m) => m.saleId));
+    const lines = await db.saleItems
+      .where("productId")
+      .equals(x.id)
+      .filter((i) => !recorded.has(i.saleId))
+      .toArray();
+    const sales = await db.sales.bulkGet(lines.map((i) => i.saleId));
+    lines.forEach((i, index) => {
+      const s = sales[index];
+      if (s?.branchId !== branch) return;
+      const entry = {
+        id: "line-" + i.id,
+        createdAt: s.date,
+        userName: s.userName,
+        flavor: i.flavor,
+        delta: -i.qty,
+        reason: "Venta sin conteo",
+        saleId: s.id,
+      };
+      moves.push(entry);
+      if (s.cancelled) {
+        const a = s.actions?.find((a) => a.kind === "cancel");
+        moves.push({
+          ...entry,
+          id: "void-" + i.id,
+          createdAt: a?.date || s.date,
+          userName: a?.actorName || s.userName,
+          reason: "Cancelación sin conteo",
+          delta: i.qty,
+        });
+      }
+    });
     L(
-      (
-        await db.inventoryMovements
-          .where("productId")
-          .equals(x.id)
-          .filter((r) => r.branchId === branch)
-          .toArray()
-      ).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      (await describeMoves(moves)).sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt),
+      ),
     );
     detail.current.showModal();
   }
@@ -215,7 +252,7 @@ export default function StockGroups({ items, branch, user, load, q }) {
           <button className="pinkBtn">Guardar producto</button>
         </form>
       </dialog>
-      <dialog ref={detail} className="saleDialog">
+      <dialog ref={detail} className="saleDialog stockHistory">
         <div className="saleTitle">
           <h2>{active?.name}</h2>
           <button onClick={() => detail.current.close()}>
@@ -223,20 +260,75 @@ export default function StockGroups({ items, branch, user, load, q }) {
           </button>
         </div>
         <div className="receiptBody">
-          {!log.length && "Sin movimientos registrados"}
-          {log.map((m) => (
-            <div className="best" key={m.id}>
-              <span>
-                {m.reason}
-                <small>
-                  {fmt(m.createdAt)} · {m.userName || m.userId}
-                </small>
-              </span>
-              <b>
-                {m.before} → {m.stock}
-              </b>
-            </div>
-          ))}
+          {active && flavors(active) && (
+            <>
+              <label>
+                Filtrar por sabor
+                <select
+                  aria-label="Filtrar por sabor"
+                  value={filter}
+                  onChange={(e) => F(e.target.value)}
+                >
+                  <option value="*">Todos los sabores</option>
+                  {[
+                    ...new Set([
+                      ...Object.keys(active.byFlavor || {}),
+                      ...log.map((m) => m.flavor),
+                    ]),
+                  ].map((v) => (
+                    <option key={v} value={v}>
+                      {v || "Sin clasificar"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {active.trackStock && (
+                <div className="stockPills">
+                  {Object.entries(active.byFlavor || {}).map(([k, n]) => (
+                    <button key={k} onClick={() => F(k)}>
+                      {k} · {n} uds.
+                    </button>
+                  ))}
+                  {unclassified(active) > 0 && (
+                    <span>Sin clasificar · {unclassified(active)} uds.</span>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+          {!log.some((m) => filter === "*" || m.flavor === filter) &&
+            "Sin movimientos registrados"}
+          {log
+            .filter((m) => filter === "*" || m.flavor === filter)
+            .map((m) => (
+              <div className="stockRow" key={m.id}>
+                <div>
+                  <b>{m.flavor || "Sin clasificar"}</b>
+                  <span>
+                    {m.reason} {m.saleId && "· #" + folio(m.saleId)}
+                  </span>
+                  <small>
+                    {fmt(m.createdAt)} · {m.userName}
+                  </small>
+                </div>
+                <div>
+                  <b>
+                    {m.delta > 0 ? "+" : ""}
+                    {m.delta} uds.
+                  </b>
+                  {m.named && (
+                    <small>
+                      Sabor {m.flavorBefore} → {m.flavorAfter}
+                    </small>
+                  )}
+                  {m.stock != null && (
+                    <small>
+                      Total {m.before} → {m.stock}
+                    </small>
+                  )}
+                </div>
+              </div>
+            ))}
         </div>
       </dialog>
     </>

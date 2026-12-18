@@ -1,8 +1,8 @@
 import FlavorEditor from "./FlavorEditor";
 import MyTickets from "./MyTickets";
-import { catalog, adjust } from "../services/stock";
+import { catalog, adjust, available } from "../services/stock";
 import { start } from "../services/drawer";
-import Treat, { flavors } from "./Treat";
+import Treat, { flavors, needsFlavor } from "./Treat";
 import { priceCart } from "../services/offers";
 import {
   Printer,
@@ -108,19 +108,21 @@ export default function CashierView({ tick, branchId }) {
         db.deviceConfig,
         db.inventoryMovements,
         async () => {
-          const tracked = new Set();
-          for (const x of cart)
-            if (
-              await adjust({
-                user,
-                branch: branchId,
-                id: x.id,
-                delta: -x.qty,
-                reason: "Venta",
-                saleId: id,
-              })
-            )
-              tracked.add(x.id);
+          const tracked = new Map();
+          for (const x of cart) {
+            if (needsFlavor(x) && !x.flavor)
+              throw Error("Elige el sabor de " + x.name);
+            const movement = await adjust({
+              user,
+              branch: branchId,
+              id: x.id,
+              delta: -x.qty,
+              reason: "Venta",
+              saleId: id,
+              flavor: x.flavor,
+            });
+            if (movement) tracked.set(x, movement);
+          }
           const shift = await start(user, branchId);
           await db.sales.add({
             id,
@@ -145,7 +147,8 @@ export default function CashierView({ tick, branchId }) {
             cart.map((x) => ({
               saleId: id,
               productId: x.id,
-              stockApplied: tracked.has(x.id),
+              stockApplied: tracked.has(x),
+              stockNamed: tracked.get(x)?.named,
               category: x.category,
               name: x.name,
               flavor: x.flavor,
@@ -289,12 +292,18 @@ export default function CashierView({ tick, branchId }) {
                   style={{ background: p.color }}
                   key={p.id}
                   disabled={p.trackStock && qty >= p.stock}
-                  onClick={() => add(p)}
+                  onClick={() =>
+                    needsFlavor(p) ? choose({ ...p, qty: 1 }) : add(p)
+                  }
                 >
                   <Treat p={p} />
                   <b>{p.name}</b>
                   <strong>{money(p.price)}</strong>
-                  {flavors(p) && <small>Sabores en el ticket</small>}
+                  {flavors(p) && (
+                    <small>
+                      {needsFlavor(p) ? "Elegir sabor" : "Sabores en el ticket"}
+                    </small>
+                  )}
                   <i>{qty || <Plus size={20} />}</i>
                 </button>
               );
@@ -347,11 +356,12 @@ export default function CashierView({ tick, branchId }) {
                   <b>{x.qty}</b>
                   <button
                     disabled={
-                      x.trackStock &&
-                      cart.reduce(
-                        (n, i) => (i.id === x.id ? n + i.qty : n),
-                        0,
-                      ) >= x.stock
+                      x.qty >= available(x, x.flavor) ||
+                      (x.trackStock &&
+                        cart.reduce(
+                          (n, i) => (i.id === x.id ? n + i.qty : n),
+                          0,
+                        ) >= x.stock)
                     }
                     aria-label={"Añadir " + x.name}
                     onClick={() =>
@@ -414,7 +424,7 @@ export default function CashierView({ tick, branchId }) {
         {choice && (
           <FlavorEditor
             item={choice}
-            cart={cart}
+            cart={cart.includes(choice) ? cart : [...cart, choice]}
             rules={rules}
             branchId={branchId}
             close={() => choose(null)}

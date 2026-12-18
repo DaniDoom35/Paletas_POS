@@ -7,7 +7,12 @@ export async function catalog(branch) {
   );
   return products.map((p, i) =>
     stocks[i]
-      ? { ...p, stock: stocks[i].stock, trackStock: stocks[i].trackStock }
+      ? {
+          ...p,
+          stock: stocks[i].stock,
+          byFlavor: stocks[i].byFlavor,
+          trackStock: stocks[i].trackStock,
+        }
       : p,
   );
 }
@@ -20,6 +25,8 @@ export async function adjust({
   saleId,
   enabled,
   returning = false,
+  flavor = "",
+  restoreNamed = false,
 }) {
   const p = await db.products.get(id);
   if (!p) throw Error("Producto no disponible");
@@ -30,7 +37,17 @@ export async function adjust({
   if (!Number.isSafeInteger(stock) || stock < 0)
     throw Error("Existencia insuficiente: " + p.name);
   const trackStock = enabled ?? before.trackStock;
-  await db.deviceConfig.put({ key, stock, trackStock });
+  const byFlavor = { ...before.byFlavor };
+  const named =
+    Boolean(flavor) &&
+    (returning ? restoreNamed : delta > 0 || Object.hasOwn(byFlavor, flavor));
+  const prior = named ? byFlavor[flavor] || 0 : unclassified(before);
+  if (prior + delta < 0)
+    throw Error(
+      "Existencia insuficiente para " + (flavor || "unidades sin clasificar"),
+    );
+  if (named) byFlavor[flavor] = prior + delta;
+  await db.deviceConfig.put({ key, stock, trackStock, byFlavor });
   await db.inventoryMovements.add({
     id: crypto.randomUUID(),
     branchId: branch,
@@ -39,6 +56,10 @@ export async function adjust({
     productId: id,
     name: p.name,
     createdAt: new Date().toISOString(),
+    flavor,
+    named,
+    flavorBefore: prior,
+    flavorAfter: prior + delta,
     before: before.stock,
     stock,
     trackStock,
@@ -46,5 +67,31 @@ export async function adjust({
     reason,
     saleId,
   });
-  return true;
+  return { named };
+}
+export function unclassified(p) {
+  return p.stock - Object.values(p.byFlavor || {}).reduce((a, b) => a + b, 0);
+}
+export function available(p, flavor) {
+  return p.trackStock ? (p.byFlavor?.[flavor] ?? unclassified(p)) : Infinity;
+}
+export async function describeMoves(moves) {
+  const names = new Map((await db.users.toArray()).map((u) => [u.id, u.name]));
+  const ids = [
+    ...new Set(moves.filter((m) => m.saleId && !m.flavor).map((m) => m.saleId)),
+  ];
+  const lookup = new Map();
+  for (const line of await db.saleItems.where("saleId").anyOf(ids).toArray()) {
+    const key = line.saleId + ":" + line.productId;
+    if (!lookup.has(key)) lookup.set(key, new Set());
+    lookup.get(key).add(line.flavor || "");
+  }
+  return moves.map((m) => {
+    const options = lookup.get(m.saleId + ":" + m.productId);
+    return {
+      ...m,
+      userName: m.userName || names.get(m.userId) || "Sin responsable",
+      flavor: m.flavor || (options?.size === 1 ? [...options][0] : ""),
+    };
+  });
 }

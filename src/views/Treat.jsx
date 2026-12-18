@@ -11,7 +11,13 @@ import {
 const fruit = "Limón,Fresa,Mango,Maracuyá,Frutos rojos,Guayaba";
 const milk =
   "Fresa,Chocolate,Vainilla,Mamey,Queso,Queso con zarzamora,Fresas con crema,Gansito,Pay de limón,Nuez,Chocomenta,Pistache,Oreo,Ron con pasas,Piñón,Café con almendras,Ferrero,Chicle,Nutella con crema,Cajeta,Chocochips";
+export const isWater = (p) =>
+  /^agua(?:s)?\s/i.test(p.name) && p.category !== "Helados";
+export const needsFlavor = (p) =>
+  isWater(p) || (/^paleta /i.test(p.name) && !!flavors(p));
 export function flavors(p) {
+  if (isWater(p))
+    return { Agua: "Frutas,Rompope,Horchata,Jamaica,Limón con chía,Maracuyá" };
   if (p.category === "Helados") return { Agua: fruit, Leche: milk };
   if (p.name === "Paleta de agua")
     return {

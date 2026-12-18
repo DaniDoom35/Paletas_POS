@@ -223,3 +223,51 @@
     font-size: 18px;
   }
 }
+dialog.stockHistory {
+  width: min(640px, 95vw);
+}
+.stockHistory label {
+  display: grid;
+  gap: 5px;
+  font-weight: 600;
+}
+.stockPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 14px 0;
+}
+.ops .stockPills :is(button, span) {
+  background: #e5f4ee;
+  color: #12675b;
+  padding: 10px;
+  border-radius: 12px;
+  border: 0;
+}
+.stockRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  border-top: 1px solid #e4eeea;
+  padding: 14px 0;
+}
+.stockRow span,
+.stockRow small {
+  display: block;
+}
+.stockRow small {
+  color: #5f736e;
+}
+.stockRow div:last-child {
+  text-align: right;
+  flex: none;
+}
+.stockRow b {
+  color: #135e52;
+}
+@media (min-width: 761px) {
+  .till .flavors section button span {
+    overflow-wrap: anywhere;
+  }
+}

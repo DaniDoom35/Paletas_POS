@@ -121,6 +121,8 @@ export default function Audit({
                 reason: "Cancelación · " + reason,
                 saleId: old.id,
                 returning: true,
+                flavor: i.flavor,
+                restoreNamed: i.stockNamed,
               });
           }
         await db.sales.update(x.id, {

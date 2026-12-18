@@ -8,7 +8,8 @@ import {
   Milk,
   Check,
 } from "lucide-react";
-import { flavors } from "./Treat";
+import { available } from "../services/stock";
+import { flavors, needsFlavor } from "./Treat";
 import { priceCart } from "../services/offers";
 import "./flavors.css";
 
@@ -16,6 +17,9 @@ const money = (n) =>
   n.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 function color(name) {
   for (const [pattern, hex] of [
+    [/jamaica/i, "#9b2148"],
+    [/horchata|rompope/i, "#c89b57"],
+    [/frutas/i, "#f47745"],
     [/chocomenta|pistache|limón|chía/i, "#7dab32"],
     [/chocolate|nutella|ferrero|café|chocochips/i, "#83513d"],
     [/fresa|rojos|chicle|gansito|grose/i, "#e44570"],
@@ -45,7 +49,7 @@ export default function FlavorEditor({
 }) {
   const dialog = useRef(),
     list = useRef();
-  const max = capacity(item.name);
+  const max = needsFlavor(item) ? 1 : capacity(item.name);
   const [units, U] = useState(() =>
     cart
       .filter((x) => x.id === item.id)
@@ -152,12 +156,21 @@ export default function FlavorEditor({
                   return (
                     <button
                       key={key}
+                      disabled={
+                        available(item, key) <= (n || 0) &&
+                        !(replace && units[target]?.includes(key))
+                      }
                       style={{ "--fruit": color(name) }}
                       aria-label={key}
                       onClick={() => pick(key)}
                     >
                       <i />
-                      {name}
+                      <span>
+                        {name}
+                        {item.byFlavor?.[key] != null && (
+                          <small>{item.byFlavor[key]} disponibles</small>
+                        )}
+                      </span>
                       {n > 0 && <b>{n}</b>}
                     </button>
                   );
@@ -241,7 +254,11 @@ export default function FlavorEditor({
           <strong>Total del ticket {money(total)}</strong>
           {discount > 0 && <small>Descuento incluido {money(discount)}</small>}
         </div>
-        <button className="go" onClick={() => save(next)}>
+        <button
+          className="go"
+          disabled={needsFlavor(item) && units.some((u) => !u.length)}
+          onClick={() => save(next)}
+        >
           <Check />
           {units.length ? "Guardar pedido" : "Quitar del ticket"}
         </button>

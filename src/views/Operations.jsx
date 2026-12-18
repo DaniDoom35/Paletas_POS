@@ -1,3 +1,5 @@
+import { flavors, needsFlavor } from "./Treat";
+import { describeMoves } from "../services/stock";
 import StockGroups, { group } from "./StockGroups";
 import React, { useState, useEffect } from "react";
 import { db } from "../db";
@@ -15,7 +17,9 @@ export default function Operations({ user, branch, branches }) {
     [msg, M] = useState(""),
     [view, V] = useState("Inventario"),
     [q, Q] = useState(""),
-    [kind, K] = useState("in");
+    [kind, K] = useState("in"),
+    [selected, P] = useState("");
+  const product = items.find((x) => x.id === selected) || items[0];
   async function load() {
     I(await catalog(branch));
     const data = await Promise.all(
@@ -75,11 +79,16 @@ export default function Operations({ user, branch, branches }) {
           "Contado $" + x.countedCash + " · Diferencia $" + x.difference,
         );
     }
-    for (const x of moves)
+    for (const x of await describeMoves(moves))
       add(
         x.createdAt,
         x.userId,
-        x.name + " · " + x.before + " → " + x.stock,
+        x.name +
+          (x.flavor ? " · " + x.flavor : "") +
+          " · " +
+          x.before +
+          " → " +
+          x.stock,
         x.reason +
           (x.saleId ? " #" + folio(x.saleId) : "") +
           (x.trackStock ? "" : " · Control desactivado"),
@@ -117,6 +126,7 @@ export default function Operations({ user, branch, branches }) {
             branch,
             user,
             id: f.get("id"),
+            flavor: f.get("flavor") || "",
             delta:
               type === "off"
                 ? 0
@@ -127,6 +137,7 @@ export default function Operations({ user, branch, branches }) {
       );
       form.reset();
       K("in");
+      P("");
       M("Movimiento registrado");
       load();
     } catch (err) {
@@ -165,7 +176,12 @@ export default function Operations({ user, branch, branches }) {
               <form className="deskTools" onSubmit={save}>
                 <label>
                   Producto
-                  <select required name="id">
+                  <select
+                    required
+                    name="id"
+                    value={product?.id || ""}
+                    onChange={(e) => P(e.target.value)}
+                  >
                     {[...new Set(items.map(group))].map((g) => (
                       <optgroup key={g} label={g}>
                         {items
@@ -190,6 +206,36 @@ export default function Operations({ user, branch, branches }) {
                     <option value="out">Salida</option>
                     <option value="off">Desactivar control</option>
                   </select>
+                </label>
+                <label>
+                  {product && flavors(product) && kind !== "off" && (
+                    <>
+                      Sabor
+                      <select
+                        key={product.id + kind}
+                        name="flavor"
+                        required={needsFlavor(product)}
+                        defaultValue=""
+                      >
+                        <option value="">
+                          {needsFlavor(product)
+                            ? "Elige sabor"
+                            : "Sin clasificar"}
+                        </option>
+                        {Object.entries(flavors(product)).flatMap(
+                          ([type, names]) =>
+                            names.split(",").map((name) => (
+                              <option
+                                key={type + name}
+                                value={type + " / " + name}
+                              >
+                                {type} · {name}
+                              </option>
+                            )),
+                        )}
+                      </select>
+                    </>
+                  )}
                 </label>
                 <label>
                   Unidades
