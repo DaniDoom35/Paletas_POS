@@ -14,7 +14,7 @@ import {
   CreditCard,
   Landmark,
 } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import Hold from "./Hold";import React, { useEffect, useState } from "react";
 import { db } from "../db";
 import { useAuth } from "../context/AuthContext";
 import { Search, Plus, Minus, Trash2, Check, ShoppingCart } from "lucide-react";
@@ -246,7 +246,7 @@ export default function CashierView({ tick, branchId }) {
               />
             </label>
           </div>
-          <div className="tabs">
+          <Hold user={user} branch={branchId} cart={cart} replace={lines=>{setUndo(null);setCart(lines);setCash("");setPayment("Efectivo")}}/><div className="tabs">
             {cats.map((c) => (
               <button
                 key={c}

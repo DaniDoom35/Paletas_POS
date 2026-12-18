@@ -96,20 +96,7 @@ export default function ManagerView({ tick, navigate }) {
   return (
     <div className="manager desk">
       <section className="card">
-        <h2>Administración de tienda</h2>
-        <div className="deskTools">
-          <button
-            onClick={() =>
-              document.querySelector('[title="Corte de caja"]').click()
-            }
-          >
-            Hacer corte de caja
-          </button>
-          <button onClick={() => navigate("inventory")}>
-            Inventario y bitácora
-          </button>
-          <button onClick={() => navigate("users")}>Alta de usuarios</button>
-        </div>
+        <h2>Resumen diario</h2>{" "}
         <p>
           {status} ·{" "}
           {owner ? "Dueño" : "Gerente de " + (names.get(branch) || branch)}
@@ -131,16 +118,6 @@ export default function ManagerView({ tick, navigate }) {
           <button onClick={csv}>
             <Download size={16} /> CSV
           </button>
-        </div>
-        <div className="deskTools">
-          <button onClick={() => navigate("reports")}>
-            Tickets y ventas por cajero
-          </button>
-          {owner && (
-            <button onClick={() => navigate("catalog")}>
-              Productos, promociones y personal
-            </button>
-          )}
         </div>
       </section>
       <div className="stats">

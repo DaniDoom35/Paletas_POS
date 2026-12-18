@@ -4,15 +4,19 @@ import App from "./App";
 import "./style.css";
 import "./touch.css";
 import "./fresh.css";
+import "./review.css";
+import { examples } from "./demo";
 import { ensureSeed } from "./db";
 import { AuthProvider } from "./context/AuthContext";
-ensureSeed().then(() =>
-  createRoot(document.getElementById("root")).render(
-    <AuthProvider>
-      <App />
-    </AuthProvider>,
-  ),
-);
+ensureSeed()
+  .then(examples)
+  .then(() =>
+    createRoot(document.getElementById("root")).render(
+      <AuthProvider>
+        <App />
+      </AuthProvider>,
+    ),
+  );
 if (import.meta.env.PROD && navigator.serviceWorker) {
   const sw = navigator.serviceWorker;
   let installed = !!sw.controller;

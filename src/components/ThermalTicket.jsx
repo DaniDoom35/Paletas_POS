@@ -1,3 +1,4 @@
+import {prefs,demo} from "../mode";
 import logo from "../../1.jpeg?inline";import {folio} from "../services/drawer";import React, { useEffect, useState } from "react";
 import { db } from "../db";
 const mx = (n) =>
@@ -13,11 +14,11 @@ export default function ThermalTicket({ ticket }) {
   return (
     <div
       className="thermalTicket"
-      style={{ "--paper": localStorage.paper === "80" ? "78mm" : "56mm" }}
+      style={{ "--paper": prefs.paper === "80" ? "78mm" : "56mm" }}
     >
       <img src={logo} alt="La Michoacana" />
       {ticket.copy && <b>COPIA</b>}
-      <b>La Michoacana Natural Prime</b>
+      {demo&&<b>DEMOSTRACIÓN</b>}<b>La Michoacana Natural Prime</b>
       <span>{ticket.branchName || branch?.name || ticket.branchId}</span>
       <hr />
       <span>Folio {folio(ticket.id)}</span>
@@ -62,7 +63,7 @@ export default function ThermalTicket({ ticket }) {
       )}
       <hr />
       <strong style={{ fontSize: 14 }}>
-        {localStorage.footer ||
+        {prefs.footer ||
           "Exige tu ticket. Si no te lo entregan, tu helado es gratis."}
       </strong>
     </div>

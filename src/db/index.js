@@ -1,5 +1,5 @@
-import Dexie from "dexie";
-export const db = new Dexie("paletas-pos");
+import {demo} from "../mode.js";import Dexie from "dexie";
+export const db = new Dexie(demo?"prime-sandbox-v1":"paletas-pos");
 db.version(1).stores({
   products: "id,category,name,stock",
   sales: "id,date,syncStatus,paymentMethod",
@@ -57,7 +57,7 @@ export const seedBranches = [
   { id: "branch-centro", name: "Centro", address: "Sucursal principal" },
   { id: "branch-norte", name: "Norte", address: "Sucursal norte" },
 ];
-const pinHash = async (pin) => {
+export const pinHash = async (pin) => {
   const bytes = new TextEncoder().encode(pin);
   const hash = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(hash)]

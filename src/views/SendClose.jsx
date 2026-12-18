@@ -1,3 +1,4 @@
+import {prefs,demo} from "../mode";
 import React, { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { db } from "../db";
@@ -10,9 +11,9 @@ const mx = (n) =>
   });
 export default function SendClose({ s }) {
   const { user } = useAuth();
-  const [email, set] = useState(localStorage.getItem("closeEmail") || ""),
+  const [email, set] = useState(prefs.getItem("closeEmail") || ""),
     [status, S] = useState("");
-  async function send(e) {
+  if(demo)return <p>Demostración · Envío desactivado</p>;async function send(e) {
     e.preventDefault();
     const to = email.trim();
     const branch = (await db.branches.get(s.branchId))?.name || s.branchId;
@@ -45,7 +46,7 @@ export default function SendClose({ s }) {
       "Contado: " + mx(s.countedCash),
       "Diferencia: " + mx(s.difference),
     ].join("\n");
-    if (user.role === "owner") localStorage.setItem("closeEmail", to);
+    if (user.role === "owner") prefs.setItem("closeEmail", to);
     await db.auditLogs.add({
       id: crypto.randomUUID(),
       actorId: user.id,
@@ -72,7 +73,7 @@ export default function SendClose({ s }) {
           type="email"
           placeholder="Destinatario"
           value={email}
-          readOnly={user.role !== "owner" && !!localStorage.closeEmail}
+          readOnly={user.role !== "owner" && !!prefs.closeEmail}
           onChange={(e) => set(e.target.value)}
         />
       </label>

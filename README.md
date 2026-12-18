@@ -30,3 +30,11 @@ Sin variables de entorno, Supabase no se inicializa y la app permanece totalment
 ## Verificación
 
 Ejecuta npm ci, npm run build y node --test audit.test.js. Con npm run preview en el puerto 4173 y Edge instalado, ejecuta node check.mjs para probar la interfaz en una sesión aislada.
+
+## Demostración aislada
+
+Abre /?demo=1 o pulsa Probar demo. Al primer acceso se generan siete días de datos ficticios en IndexedDB prime-sandbox-v1. La demo no usa Supabase ni prepara correos. Las pruebas se conservan en ese navegador. Salir demo vuelve a la sesión normal.
+
+El dueño puede registrar productos desde Inventario. Las salidas requieren causa y explicación. Los pedidos pausados pertenecen al empleado y la sucursal en el dispositivo. Al retomarlos se aplican los precios y promociones vigentes.
+
+Con la vista previa activa, node demo-check.mjs prueba la demo en Edge y captura las vistas de usuarios, inventario e historial.

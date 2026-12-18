@@ -1,3 +1,4 @@
+import StockGroups, { group } from "./StockGroups";
 import React, { useState, useEffect } from "react";
 import { db } from "../db";
 import { adjust, catalog } from "../services/stock";
@@ -13,7 +14,8 @@ export default function Operations({ user, branch, branches }) {
     [events, L] = useState([]),
     [msg, M] = useState(""),
     [view, V] = useState("Inventario"),
-    [q, Q] = useState("");
+    [q, Q] = useState(""),
+    [kind, K] = useState("in");
   async function load() {
     I(await catalog(branch));
     const data = await Promise.all(
@@ -100,9 +102,10 @@ export default function Operations({ user, branch, branches }) {
     e.preventDefault();
     const form = e.currentTarget,
       f = new FormData(form);
-    const reason = f.get("reason").trim(),
+    const reason =
+        (f.get("cause") ? f.get("cause") + " · " : "") + f.get("reason").trim(),
       type = f.get("type");
-    if (!reason) return M("Escribe el motivo");
+    if (!f.get("reason").trim()) return M("Escribe el motivo");
     try {
       await db.transaction(
         "rw",
@@ -123,6 +126,7 @@ export default function Operations({ user, branch, branches }) {
           }),
       );
       form.reset();
+      K("in");
       M("Movimiento registrado");
       load();
     } catch (err) {
@@ -156,41 +160,77 @@ export default function Operations({ user, branch, branches }) {
               El primer movimiento activa el control de unidades en esta
               sucursal. Los demás productos siguen disponibles sin conteo.
             </p>
-            <form className="deskTools" onSubmit={save}>
-              <label>
-                Producto
-                <select required name="id">
-                  {items.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Movimiento
-                <select name="type">
-                  <option value="in">Entrada</option>
-                  <option value="out">Salida</option>
-                  <option value="off">Desactivar control</option>
-                </select>
-              </label>
-              <label>
-                Unidades
-                <input
-                  type="number"
-                  name="qty"
-                  required
-                  min="1"
-                  defaultValue="1"
-                />
-              </label>
-              <label>
-                Motivo
-                <input required name="reason" placeholder="Compra, merma…" />
-              </label>
-              <button>Registrar</button>
-            </form>
+            <details className="moveForm">
+              <summary>Registrar entrada o salida</summary>
+              <form className="deskTools" onSubmit={save}>
+                <label>
+                  Producto
+                  <select required name="id">
+                    {[...new Set(items.map(group))].map((g) => (
+                      <optgroup key={g} label={g}>
+                        {items
+                          .filter((p) => group(p) === g)
+                          .map((x) => (
+                            <option key={x.id} value={x.id}>
+                              {x.name}
+                            </option>
+                          ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Movimiento
+                  <select
+                    name="type"
+                    value={kind}
+                    onChange={(e) => K(e.target.value)}
+                  >
+                    <option value="in">Entrada</option>
+                    <option value="out">Salida</option>
+                    <option value="off">Desactivar control</option>
+                  </select>
+                </label>
+                <label>
+                  Unidades
+                  <input
+                    type="number"
+                    name="qty"
+                    required
+                    min="1"
+                    defaultValue="1"
+                  />
+                </label>
+                <label>
+                  {kind === "out" ? (
+                    <>
+                      Causa de salida
+                      <select name="cause" required defaultValue="">
+                        <option value="" disabled>
+                          Elige una causa
+                        </option>
+                        {[
+                          "Merma",
+                          "Caducidad",
+                          "Daño",
+                          "Consumo interno",
+                          "Traslado",
+                          "Ajuste",
+                          "Otro",
+                        ].map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                    </>
+                  ) : null}
+                </label>
+                <label>
+                  {kind === "out" ? "Explica qué ocurrió" : "Motivo"}
+                  <input required name="reason" placeholder="Compra, merma…" />
+                </label>
+                <button>Registrar</button>
+              </form>
+            </details>
             <p role="status">{msg}</p>
           </>
         )}
@@ -200,33 +240,25 @@ export default function Operations({ user, branch, branches }) {
           value={q}
           onChange={(e) => Q(e.target.value)}
         />
-        {view === "Inventario"
-          ? items
-              .filter((x) => x.name.toLowerCase().includes(q.toLowerCase()))
-              .map((x) => (
-                <div key={x.id} className="best">
-                  <b>{x.name}</b>
-                  <span>{x.category}</span>
-                  <strong>
-                    {x.trackStock ? x.stock + " uds." : "Sin control"}
-                  </strong>
-                </div>
-              ))
-          : events
-              .filter((x) =>
-                [stamp(x.date), x.actor, x.label, x.detail]
-                  .join(" ")
-                  .toLowerCase()
-                  .includes(q.toLowerCase()),
-              )
-              .map((x, i) => (
-                <div className="best" key={i}>
-                  <time>{stamp(x.date)}</time>
-                  <b>{x.actor}</b>
-                  <span>{x.label}</span>
-                  <span>{x.detail}</span>
-                </div>
-              ))}
+        {view === "Inventario" ? (
+          <StockGroups {...{ items, branch, user, load, q }} />
+        ) : (
+          events
+            .filter((x) =>
+              [stamp(x.date), x.actor, x.label, x.detail]
+                .join(" ")
+                .toLowerCase()
+                .includes(q.toLowerCase()),
+            )
+            .map((x, i) => (
+              <div className="best" key={i}>
+                <time>{stamp(x.date)}</time>
+                <b>{x.actor}</b>
+                <span>{x.label}</span>
+                <span>{x.detail}</span>
+              </div>
+            ))
+        )}
       </section>
     </div>
   );

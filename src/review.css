@@ -1,0 +1,330 @@
+@media screen {
+  .app > .main,
+  .app > .main:has(.manager),
+  .app > .main:has(.till) {
+    padding: 0 20px 16px;
+    max-width: none;
+  }
+  .app .main > header,
+  .app .main:has(.till) > header,
+  .app .main:has(.manager) > header {
+    height: 86px;
+    min-height: 86px;
+    box-sizing: border-box;
+    margin: 0 0 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+    border-bottom: 1px solid #dce7e7;
+  }
+  .app .main > header h1,
+  .app .main:has(.till) > header h1 {
+    font: 750 20px/1.2 system-ui;
+    color: #153c3b;
+    letter-spacing: -0.5px;
+    margin: 0;
+  }
+  .app .main > header .logo {
+    width: 52px;
+    height: 52px;
+  }
+  .app .main > header .eyebrow {
+    color: #137769;
+    font-size: 10px;
+  }
+  .app .main > header .today {
+    display: none;
+  }
+  .app .main > header .headerRight,
+  .app .main:has(.manager) > header .headerRight {
+    justify-self: end;
+    flex-wrap: nowrap;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .app header button {
+    height: 44px;
+  }
+  .app header .syncBtn:disabled {
+    display: none;
+  }
+  .clockFace {
+    text-align: center;
+    color: #154440;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  .clockFace time {
+    font:
+      700 22px ui-monospace,
+      monospace;
+    letter-spacing: 1px;
+  }
+  .clockFace small {
+    display: block;
+    text-transform: capitalize;
+    font-size: 12px;
+  }
+  .sampleLink {
+    color: #c9fcf0;
+    text-decoration: none;
+    font: 600 12px system-ui;
+    text-align: center;
+    padding: 10px 2px;
+    margin-top: auto;
+  }
+  .groups,
+  .staffCards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+    gap: 14px;
+    align-items: start;
+    margin: 18px 0;
+  }
+  .groups details,
+  .staffCards .profile {
+    background: #fff;
+    border: 1px solid #dae7e4;
+    border-radius: 18px;
+    box-shadow: 0 3px 10px #18373906;
+  }
+  .groups summary,
+  .variant {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    cursor: pointer;
+    list-style: none;
+    color: #183c3b;
+  }
+  .groups summary strong,
+  .variant span + span {
+    margin-left: auto;
+  }
+  .groups small,
+  .profile small {
+    display: block;
+    font-size: 12px;
+    color: #627879;
+    margin-top: 4px;
+  }
+  .groups summary strong {
+    color: #007262;
+    font-size: 13px;
+  }
+  .groups details[open] summary {
+    background: #e9f6f2;
+    border-radius: 18px 18px 0 0;
+  }
+  .variant {
+    width: 100%;
+    text-align: left;
+    border: 0;
+    border-top: 1px solid #edf1ef;
+    background: transparent;
+    font-size: 14px;
+  }
+  .variant:hover {
+    background: #f6faf9;
+  }
+  .staffCards .tr.profile {
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    gap: 10px 14px;
+    font: 14px system-ui;
+    color: #214441;
+    padding: 20px;
+    align-items: center;
+  }
+  .profile i {
+    display: grid;
+    place-items: center;
+    background: #d7f5ec;
+    color: #08695e;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    font: 750 19px system-ui;
+  }
+  .profile:nth-child(3n + 2) i {
+    background: #fff0ce;
+    color: #935817;
+  }
+  .profile:nth-child(3n) i {
+    background: #e6ebff;
+    color: #495c9f;
+  }
+  .profile span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .profile span:nth-of-type(2) {
+    grid-column: 1/-1;
+    font-weight: 650;
+  }
+  .profile span:nth-of-type(3) {
+    grid-column: 1/-1;
+  }
+  .activeUser {
+    color: #00705d;
+  }
+  .inactive {
+    color: #a63731;
+  }
+  .profile button {
+    grid-column: 1/-1;
+    border: 1px solid #dfebe9;
+    background: #f4f8f7;
+    border-radius: 10px;
+    padding: 11px;
+    cursor: pointer;
+  }
+  .till .hold {
+    display: inline-flex;
+    margin: 8px 4px 8px 0;
+    background: #fff0cf;
+    color: #80520f;
+  }
+  .history label {
+    display: grid;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .history summary {
+    color: #125f57;
+    font-weight: 650;
+    border-top: 1px solid #d9e7e4;
+  }
+  .ops form label {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .ops form select,
+  .ops form input {
+    width: 170px;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .ops form {
+    padding: 14px;
+    background: #f4f8f7;
+    border-radius: 14px;
+  }
+  .ops input[type="search"] {
+    width: min(100%, 410px);
+  }
+  @media (max-width: 1220px) {
+    .app header .connection,
+    .app header .branchBadge:not(select) {
+      display: none;
+    }
+    .app .main > header .headerRight .syncBtn {
+      font-size: 0;
+      gap: 0;
+    }
+  }
+  @media (max-width: 980px) {
+    .app header .userPill {
+      display: none;
+    }
+    .app .main > header .logoutButton {
+      font-size: 0;
+      gap: 0;
+    }
+    .app .main > header .heading .eyebrow {
+      display: none;
+    }
+    .app .main > header .heading h1 {
+      font-size: 17px !important;
+    }
+  }
+  @media (max-width: 700px) {
+    .app > .main,
+    .app > .main:has(.manager),
+    .app > .main:has(.till) {
+      padding: 0 8px 8px;
+    }
+    .app .main > header,
+    .app .main:has(.till) > header,
+    .app .main:has(.manager) > header {
+      height: 64px;
+      min-height: 64px;
+      margin-bottom: 6px;
+      gap: 2px;
+    }
+    .app .main > header .heading div,
+    .app .main > header .syncBtn {
+      display: none;
+    }
+    .app .main > header .heading .logo {
+      width: 40px;
+      height: 40px;
+    }
+    .clockFace time {
+      font-size: 15px;
+    }
+    .clockFace small {
+      font-size: 10px;
+    }
+    .app .main > header select.branchBadge {
+      width: 62px;
+      padding: 4px;
+    }
+    .app .main > header .logoutButton {
+      padding: 7px;
+    }
+    .app .main > header:has(select.branchBadge) .clockFace {
+      visibility: hidden;
+    }
+    .till .shelf {
+      padding-top: 3px;
+    }
+  }
+}
+.dailyTotals {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 12px;
+  background: #edf7f4;
+  border-radius: 12px;
+  color: #145744;
+  font-size: 14px;
+}
+.moveForm > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  margin: 10px 0;
+  background: #e0f3ee;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 650;
+  color: #125748;
+}
+.moveForm > summary:before {
+  content: "+ ";
+  margin-right: 8px;
+}
+.moveForm[open] > summary:before {
+  content: "− ";
+}
+.saleDialog.person .saleTitle {
+  top: -20px;
+  z-index: 1;
+}
+@media (max-width: 680px) {
+  .saleDialog.person .saleTitle {
+    top: -12px;
+  }
+}
+@media print {
+  .demoFlag {
+    display: none;
+  }
+}

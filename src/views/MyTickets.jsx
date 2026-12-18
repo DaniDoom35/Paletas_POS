@@ -125,6 +125,19 @@ export default function MyTickets({ user, branchId, print }) {
           {filtered.length} {filtered.length === 1 ? "ticket" : "tickets"} · Más
           recientes primero
         </h3>
+        <div className="dailyTotals">
+          <b>
+            {filtered
+              .filter((x) => !x.cancelled)
+              .reduce((n, x) => n + x.total, 0)
+              .toLocaleString("es-MX", {
+                style: "currency",
+                currency: "MXN",
+              })}{" "}
+            cobrados
+          </b>
+          <span>{filtered.filter((x) => x.cancelled).length} cancelados</span>
+        </div>
         <Tickets sales={filtered} copy={copy} />
       </dialog>
     </>

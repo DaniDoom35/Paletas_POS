@@ -1,3 +1,4 @@
+import { prefs, demo } from "./mode";
 import Operations from "./views/Operations";
 import { Users, Boxes } from "lucide-react";
 import Drawer from "./views/Drawer";
@@ -22,6 +23,32 @@ import ReportsView from "./views/ReportsView";
 import { syncPending, supabaseReady } from "./services/sync";
 import { useAuth } from "./context/AuthContext";
 import { db } from "./db";
+function Clock() {
+  const [now, set] = useState(new Date());
+  useEffect(() => {
+    const id = setInterval(() => set(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="clockFace">
+      <time>
+        {now.toLocaleTimeString("es-MX", {
+          hourCycle: "h23",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        })}
+      </time>
+      <small>
+        {now.toLocaleDateString("es-MX", {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+        })}
+      </small>
+    </div>
+  );
+}
 export default function App() {
   const { user, login, logout, error } = useAuth(),
     [view, setView] = useState("cashier"),
@@ -31,7 +58,7 @@ export default function App() {
     [syncing, setSyncing] = useState(false),
     [branches, setBranches] = useState([]),
     [activeBranch, setActiveBranch] = useState(
-      localStorage.getItem("activeBranchId") || "branch-centro",
+      prefs.getItem("activeBranchId") || "branch-centro",
     );
   useEffect(() => {
     db.branches.toArray().then(setBranches);
@@ -78,6 +105,9 @@ export default function App() {
             onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
           />
           <button className="charge">Entrar</button>
+          <a href={demo ? "/" : "/?demo=1"}>
+            {demo ? "Salir de la demo" : "Explorar con datos de ejemplo"}
+          </a>
           {error && <small>{error}</small>}
         </form>
       </div>
@@ -156,31 +186,31 @@ export default function App() {
             </button>
           </>
         )}
-        <div className="railbottom">
-          <button
-            className="nav"
-            title="Cambiar usuario"
-            onClick={() => {
-              setView("cashier");
-              logout();
-            }}
-          >
-            <LogOut />
-          </button>
-        </div>
+        <a
+          className="sampleLink"
+          target={demo ? "_self" : "_blank"}
+          href={demo ? "/" : "/?demo=1"}
+        >
+          {demo ? "Salir demo" : "Probar demo"}
+        </a>{" "}
       </aside>
       <main className="main">
         <header>
           <div className="heading">
             <img className="logo" src="/logo-michoacana.jpeg" />
             <div>
-              <div className="eyebrow">LA MICHOACANA · NATURAL PRIME</div>
+              <div className="eyebrow">
+                {demo
+                  ? "DEMO · DATOS FICTICIOS"
+                  : "LA MICHOACANA · NATURAL PRIME"}
+              </div>
               <h1>{title}</h1>
               <small className="today">
                 {new Date().toLocaleDateString("es-MX", { dateStyle: "full" })}
               </small>
             </div>
           </div>
+          <Clock />
           <div className="headerRight">
             <span className={online ? "connection" : "connection offline"}>
               {online ? <Wifi size={15} /> : <WifiOff size={15} />}{" "}
@@ -192,7 +222,7 @@ export default function App() {
                 value={activeBranch}
                 onChange={(e) => {
                   setActiveBranch(e.target.value);
-                  localStorage.activeBranchId = e.target.value;
+                  prefs.activeBranchId = e.target.value;
                 }}
               >
                 {branches

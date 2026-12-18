@@ -12,6 +12,7 @@ try {
   await page.locator("input").fill("9999");
   await page.click("form button");
   await page.click('[title="Inventario"]');
+  await page.click(".moveForm summary");
   await page.selectOption(".ops [name=id]", "menu-0");
   await page.fill(".ops [name=qty]", "4");
   await page.fill(".ops [name=reason]", "Compra");

@@ -1,5 +1,7 @@
+import { prefs, demo } from "../mode";
 import { matches } from "../services/drawer";
 import { adjust } from "../services/stock";
+import EmployeeHistory from "./EmployeeHistory";
 import Tickets from "./Tickets";
 import React, { useState } from "react";
 import { audit, sample } from "../services/reportsService";
@@ -319,14 +321,13 @@ export default function Audit({
                         )}
                       </div>
                     ))}
-                  <h4>Tickets del periodo</h4>
-                  <Tickets
-                    sales={sales
-                      .filter((x) => x.user === g.user && x.branch === g.branch)
-                      .sort((a, b) => b.date.localeCompare(a.date))}
+                  <EmployeeHistory
+                    rows={sales.filter(
+                      (x) => x.user === g.user && x.branch === g.branch,
+                    )}
                     stores={stores}
                     names={names}
-                  />
+                  />{" "}
                 </dialog>
               </div>
             ))}
@@ -336,8 +337,8 @@ export default function Audit({
         <details>
           <summary>Configuración de esta caja</summary>
           <select
-            defaultValue={localStorage.paper || "58"}
-            onChange={(e) => (localStorage.paper = e.target.value)}
+            defaultValue={prefs.paper || "58"}
+            onChange={(e) => (prefs.paper = e.target.value)}
           >
             <option value="58">58 mm</option>
             <option value="80">80 mm</option>
@@ -345,10 +346,10 @@ export default function Audit({
           <input
             style={{ width: "85%" }}
             defaultValue={
-              localStorage.footer ||
+              prefs.footer ||
               "Exige tu ticket. Si no te lo entregan, tu helado es gratis."
             }
-            onChange={(e) => (localStorage.footer = e.target.value.trim())}
+            onChange={(e) => (prefs.footer = e.target.value.trim())}
           />
           {supabase && (
             <button

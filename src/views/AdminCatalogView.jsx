@@ -1,3 +1,4 @@
+import { prefs, demo } from "../mode";
 import Offers from "./Offers";
 import React, { useEffect, useState } from "react";
 import { db } from "../db";
@@ -129,9 +130,7 @@ export default function AdminCatalogView({ staff = false }) {
       afterData: data,
       actorId: user.id,
       branchId:
-        data.branchId ||
-        user.branchId ||
-        localStorage.getItem("activeBranchId"),
+        data.branchId || user.branchId || prefs.getItem("activeBranchId"),
       createdAt: new Date().toISOString(),
       syncStatus: "pendiente",
     };
@@ -151,25 +150,27 @@ export default function AdminCatalogView({ staff = false }) {
   return (
     <div className="manager">
       <div className="card">
-        <div className="adminTabs">
-          {(staff
-            ? ["Usuarios"]
-            : [
-                "Productos",
-                "Sucursales",
-                "Usuarios",
-                ...(user.role === "owner" ? ["Promociones"] : []),
-              ]
-          ).map((t) => (
-            <button
-              className={tab === t ? "category selected" : "category"}
-              onClick={() => setTab(t)}
-              key={t}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
+        {!staff && (
+          <div className="adminTabs">
+            {(staff
+              ? ["Usuarios"]
+              : [
+                  "Productos",
+                  "Sucursales",
+
+                  ...(user.role === "owner" ? ["Promociones"] : []),
+                ]
+            ).map((t) => (
+              <button
+                className={tab === t ? "category selected" : "category"}
+                onClick={() => setTab(t)}
+                key={t}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
         {tab === "Promociones" && user.role === "owner" && (
           <Offers products={ps} />
         )}
@@ -307,11 +308,19 @@ export default function AdminCatalogView({ staff = false }) {
                 <button className="export">Nuevo usuario</button>
               </form>
             )}
-            <div className="table">
+            <div className="staffCards">
               {us.map((u) => (
-                <div className="tr" key={u.id}>
+                <div className="tr profile" key={u.id}>
+                  <i>
+                    {u.name
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")
+                      .slice(0, 2)}
+                  </i>
                   <span>
-                    {u.name} · {u.email || "sin correo"}
+                    <b>{u.name}</b>
+                    <small>{u.email || "Sin correo"}</small>
                   </span>
                   <span>
                     {
@@ -322,7 +331,9 @@ export default function AdminCatalogView({ staff = false }) {
                       }[u.role]
                     }
                   </span>
-                  <span>
+                  <span
+                    className={u.active === false ? "inactive" : "activeUser"}
+                  >
                     {bs.find((b) => b.id === u.branchId)?.name || "Global"} ·{" "}
                     {u.active === false ? "Inactivo" : "Activo"}
                   </span>
