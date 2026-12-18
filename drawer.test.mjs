@@ -24,6 +24,9 @@ try {
   await move(400);
   await p.waitForSelector("text=El retiro", { state: "visible" });
   await move(150);
+  await p.waitForSelector(
+    '.drawerBox .salePair:has-text("Salida · Resguardo")',
+  );
   await p.waitForSelector(".drawerBox .safeAlert", { state: "hidden" });
   await p.waitForSelector(
     '.drawerBox .salePair:has-text("Efectivo esperado"):has-text("$150.00")',

@@ -242,3 +242,295 @@
     color: black;
   }
 }
+[data-tone="0"] {
+  --wash: #ffe4ec;
+  --ink: #ad214d;
+}
+[data-tone="1"] {
+  --wash: #ffedcf;
+  --ink: #9c500e;
+}
+[data-tone="2"] {
+  --wash: #ede6ff;
+  --ink: #644597;
+}
+[data-tone="3"] {
+  --wash: #d6f4ee;
+  --ink: #036557;
+}
+[data-tone="4"] {
+  --wash: #ffe1d6;
+  --ink: #a63f29;
+}
+[data-tone="5"] {
+  --wash: #e1eeff;
+  --ink: #325f9a;
+}
+@media screen {
+  .till .tiles button.tile,
+  .catalogTiles > button {
+    background: linear-gradient(
+      140deg,
+      var(--wash),
+      color-mix(in srgb, var(--wash) 46%, white)
+    ) !important;
+    color: #302333;
+    border: 1px solid color-mix(in srgb, var(--ink) 16%, white);
+    border-radius: 18px;
+  }
+  .till .tiles .tile .foodIcon,
+  .catalogTiles .foodIcon,
+  .catalogRows .foodIcon {
+    background: #ffffffb8;
+    color: var(--ink);
+    border-radius: 14px;
+    padding: 8px;
+    display: grid;
+    place-items: center;
+  }
+  .till .tiles .tile strong,
+  .till .tiles .tile small,
+  .catalogTiles strong {
+    color: var(--ink);
+  }
+  .till .tiles .tile i {
+    background: white;
+    color: var(--ink);
+  }
+  .till .tiles .tile:has(i:not(:has(svg))) {
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  .till .tiles .tile i:not(:has(svg)) {
+    background: var(--ink);
+  }
+  .storeTabs,
+  .cutBranch,
+  .storeInfo label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    margin: 12px 0;
+  }
+  .storeTabs :is(input, select, button),
+  .cutBranch select,
+  .unitPanel summary,
+  .storeInfo summary,
+  .cutIndex button,
+  .staffRecord button,
+  .productEditor button,
+  .profile button {
+    border: 1px solid #d6e3e1;
+    background: white;
+    border-radius: 12px;
+    padding: 10px 15px;
+    min-height: 46px;
+    color: #16433e;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .storeTabs button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  .storeTabs button:is([aria-pressed="true"], .pinkBtn) {
+    background: #006e62;
+    color: white;
+  }
+  .storeInfo label {
+    display: grid;
+    gap: 4px;
+  }
+  .storeInfo summary,
+  .unitPanel summary {
+    background: #eff7f6;
+    font-weight: 700;
+  }
+  .catalogTiles,
+  .catalogRows {
+    display: grid;
+    gap: 12px;
+  }
+  .catalogTiles {
+    grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  }
+  .catalogTiles > button,
+  .catalogRows > button {
+    padding: 16px;
+    display: grid;
+    gap: 10px;
+    text-align: left;
+    justify-items: start;
+    align-items: center;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .catalogRows > button {
+    grid-template-columns: auto 2fr 1fr 1fr auto;
+    background: #fff;
+    border: 1px solid #dae5e2;
+    border-radius: 16px;
+    color: #143633;
+  }
+  .catalogTiles small,
+  .catalogRows small,
+  .cutLine small {
+    display: block;
+    font-size: 14px;
+    margin-top: 4px;
+  }
+  .productEditor input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    min-height: 0;
+    accent-color: #007364;
+  }
+  .productEditor label:has(input[type="checkbox"]) {
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    gap: 12px;
+    min-height: 46px;
+  }
+  .productEditor fieldset {
+    border: 1px solid #dce7e4;
+    border-radius: 16px;
+  }
+  .staffCards .profile button {
+    grid-column: 1/-1;
+    width: 100%;
+    min-height: 44px;
+  }
+  .profile button.dangerStaff {
+    color: #ad2343;
+    background: #ffedf1;
+  }
+  dialog.cutDetail,
+  dialog.staffRecord {
+    width: min(760px, 95vw);
+    max-width: 95vw;
+  }
+  .cutIndex .cutLine {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 1fr 1fr;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    margin: 6px 0;
+  }
+  .cutIndex .cutLine:hover,
+  .catalogRows > button:hover {
+    background: #eff8f6;
+  }
+  .ops .moveForm .deskTools {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+    gap: 12px;
+    align-items: end;
+    padding: 16px;
+  }
+  .moveForm label {
+    min-width: 0;
+  }
+  .moveForm label:not(:has(input, select)) {
+    display: none;
+  }
+  .moveForm .deskTools :is(input, select) {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+  }
+  .moveForm .quickUnits {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  .moveForm .quickUnits button {
+    background: white;
+    color: #00675d;
+    border: 1px solid #c6dcd9;
+  }
+  .visual {
+    display: flex;
+    gap: 16px;
+    align-items: end;
+    flex-wrap: wrap;
+    padding: 16px 0;
+  }
+  .visual > div {
+    text-align: center;
+    min-width: 100px;
+    border-bottom: 4px solid var(--tone);
+    padding: 8px;
+  }
+  .columnBar {
+    width: 42px;
+    background: var(--tone);
+    margin: 0 auto 10px;
+    border-radius: 8px 8px 0 0;
+  }
+  .visual .pie {
+    width: 144px;
+    height: 144px;
+    border-radius: 50%;
+  }
+  .unitRows {
+    max-height: 240px;
+    overflow: auto;
+  }
+  .unitRows > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px;
+    border-bottom: 1px solid #e4efec;
+  }
+  .app .main > header select.branchBadge {
+    display: block !important;
+    width: auto;
+    max-width: 136px;
+    min-height: 44px;
+  }
+  .printHint {
+    text-align: center;
+    color: #425859;
+  }
+  @media (max-width: 760px) {
+    .cutIndex .cutLine,
+    .catalogRows > button {
+      grid-template-columns: 1fr 1fr;
+    }
+    .app .main > header select.branchBadge {
+      max-width: 88px;
+    }
+  }
+}
+.cutTickets table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.cutTickets th,
+.cutTickets td {
+  padding: 9px 4px;
+  text-align: left;
+  border-bottom: 1px solid #dae4e2;
+  overflow-wrap: anywhere;
+}
+.cutTickets :is(th, td):last-child {
+  text-align: right;
+}
+.cutTickets small {
+  display: block;
+  font-size: 12px;
+}
+@media print {
+  .cutBranch {
+    display: none;
+  }
+  .cutTickets tr {
+    break-inside: avoid;
+  }
+}

@@ -3,6 +3,7 @@ import { unclassified } from "../services/stock";
 import { fault } from "../services/log.js";
 import { flavors, needsFlavor } from "./Treat";
 import { describeMoves } from "../services/stock";
+import { Units } from "./StoreInfo";
 import StockGroups, { group } from "./StockGroups";
 import React, { useState, useEffect } from "react";
 import { db } from "../db";
@@ -14,7 +15,8 @@ const stamp = (d) =>
     timeStyle: "medium",
     hourCycle: "h23",
   });
-export default function Operations({ user, branch, branches }) {
+export default function Operations({ user, branch, branches, switchBranch }) {
+  const [sold, totals] = useState({});
   const [items, I] = useState([]),
     [events, L] = useState([]),
     [msg, M] = useState(""),
@@ -43,6 +45,13 @@ export default function Operations({ user, branch, branches }) {
     function add(date, actor, label, detail) {
       rows.push({ date, actor: users.get(actor) || actor, label, detail });
     }
+    const counts = {};
+    for (const line of await db.saleItems
+      .where("saleId")
+      .anyOf(sales.filter((s) => !s.cancelled).map((s) => s.id))
+      .toArray())
+      counts[line.productId] = (counts[line.productId] || 0) + Number(line.qty);
+    totals(counts);
     for (const x of sales) {
       add(
         x.date,
@@ -153,8 +162,13 @@ export default function Operations({ user, branch, branches }) {
       );
       form.reset();
       K("in");
-      P("");
-      M("Movimiento registrado");
+      P(type === "in" ? f.get("id") : "");
+      M(
+        "Movimiento registrado · " +
+          product.name +
+          " · " +
+          (f.get("flavor") || reason),
+      );
       load();
     } catch (err) {
       fault("Operations", err);
@@ -164,8 +178,22 @@ export default function Operations({ user, branch, branches }) {
   return (
     <div className="manager">
       <section className="card ops">
+        <div className="storeTabs">
+          {user.role === "owner" &&
+            branches
+              .filter((b) => b.active !== false)
+              .map((b) => (
+                <button
+                  key={b.id}
+                  aria-pressed={branch === b.id}
+                  onClick={() => switchBranch(b.id)}
+                >
+                  {b.name}
+                </button>
+              ))}
+        </div>
         <h2>
-          {branches.find((x) => x.id === branch)?.name} ·{" "}
+          Sucursal ·{branches.find((x) => x.id === branch)?.name} ·{" "}
           {new Date().toLocaleDateString("es-MX", { dateStyle: "full" })}
         </h2>
         <div className="deskTools">
@@ -196,9 +224,15 @@ export default function Operations({ user, branch, branches }) {
         </div>
         {view === "Inventario" && (
           <>
+            <Units
+              key={events.length}
+              branch={branch}
+              branches={branches}
+              owner={user.role === "owner"}
+            />
             <p>
-              El primer movimiento activa el control de unidades en esta
-              sucursal. Los demás productos siguen disponibles sin conteo.
+              Las ventas se cuentan siempre. Registra una entrada solo si deseas
+              descontar existencias físicas.
             </p>
             <details className="moveForm">
               <summary>Registrar entrada, salida o asignar sabor</summary>
@@ -312,6 +346,33 @@ export default function Operations({ user, branch, branches }) {
                   <input required name="reason" placeholder="Compra, merma…" />
                 </label>
                 <button>Registrar</button>
+                <div className="storeTabs quickUnits">
+                  {[-1, 1, 5, 10].map((n) => (
+                    <button
+                      type="button"
+                      key={n}
+                      onClick={(e) => {
+                        const input = e.currentTarget.form.elements.qty;
+                        input.value = Math.max(1, Number(input.value) + n);
+                      }}
+                    >
+                      {n > 0 ? "+" : ""}
+                      {n}
+                    </button>
+                  ))}
+                  {kind === "in" &&
+                    ["Compra", "Preparación", "Reposición"].map((r) => (
+                      <button
+                        type="button"
+                        key={r}
+                        onClick={(e) =>
+                          (e.currentTarget.form.elements.reason.value = r)
+                        }
+                      >
+                        {r}
+                      </button>
+                    ))}
+                </div>
               </form>
             </details>
             <p role="status">{msg}</p>
@@ -324,7 +385,7 @@ export default function Operations({ user, branch, branches }) {
           onChange={(e) => Q(e.target.value)}
         />
         {view === "Inventario" ? (
-          <StockGroups {...{ items, branch, user, load, q }} />
+          <StockGroups {...{ items, branch, user, load, q, sold }} />
         ) : (
           events
             .filter((x) =>

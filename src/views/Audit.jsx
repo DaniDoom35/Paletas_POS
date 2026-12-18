@@ -1,5 +1,5 @@
 import { prefs, demo } from "../mode";
-import { matches } from "../services/drawer";
+import { matches, folio } from "../services/drawer";
 import { adjust } from "../services/stock";
 import EmployeeHistory from "./EmployeeHistory";
 import Tickets from "./Tickets";
@@ -82,19 +82,24 @@ export default function Audit({
     [state, F] = useState("");
   const list = history.filter(
     (x) =>
-      matches(x.id, q) && (!state || (state === "cancelled") === !!x.cancelled),
+      matches(x.id, q) &&
+      (state === "pending"
+        ? x.cancelRequest?.status === "pending"
+        : !state || (state === "cancelled") === !!x.cancelled),
   );
   React.useEffect(() => S(null), [q, state]);
   async function correct(x, kind, paymentMethod, reason) {
     if (
       !["Efectivo", "Tarjeta", "Transferencia"].includes(paymentMethod) ||
       !reason ||
-      !["cancel", "change"].includes(kind)
+      !["cancel", "change", "reject"].includes(kind)
     )
       throw Error();
     await db.transaction(
       "rw",
       db.sales,
+      db.auditLogs,
+      db.saleItems,
       db.products,
       db.deviceConfig,
       db.inventoryMovements,
@@ -110,8 +115,45 @@ export default function Audit({
           )
         )
           throw Error();
+        const pending = old.cancelRequest?.status === "pending";
+        if (
+          old.cancelRequest?.date !== x.cancelRequest?.date ||
+          old.cancelRequest?.status !== x.cancelRequest?.status ||
+          (!pending && kind === "reject")
+        )
+          throw Error("Solicitud actualizada");
+        if (pending && kind !== "change") {
+          const date = new Date().toISOString();
+          await db.sales.update(old.id, {
+            cancelRequest: {
+              ...old.cancelRequest,
+              status: kind === "cancel" ? "approved" : "rejected",
+              by: actor.name,
+              decidedBy: actor.id,
+              decision: reason,
+              decidedAt: date,
+            },
+            syncStatus: "pendiente",
+          });
+          await db.auditLogs.add({
+            id: crypto.randomUUID(),
+            actorId: actor.id,
+            branchId: old.branchId,
+            createdAt: date,
+            entityId: old.id,
+            action:
+              (kind === "cancel" ? "Autorización" : "Rechazo") +
+              " de cancelación #" +
+              folio(old.id),
+            note: reason,
+          });
+          if (kind === "reject") return;
+        }
         if (kind === "cancel")
-          for (const i of x.items) {
+          for (const i of await db.saleItems
+            .where("saleId")
+            .equals(old.id)
+            .toArray()) {
             if (i.stockApplied)
               await adjust({
                 user: actor,
@@ -203,6 +245,10 @@ export default function Audit({
               onChange={(e) => F(e.target.value)}
             >
               <option value="">Todos los estados</option>
+              <option value="pending">
+                Solicitudes de cancelación (
+                {s.filter((x) => x.cancelRequest?.status === "pending").length})
+              </option>
               <option value="paid">Cobrados</option>
               <option value="cancelled">Cancelados</option>
             </select>

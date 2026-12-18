@@ -19,7 +19,14 @@ const stamp = (d) =>
     timeStyle: "medium",
     hourCycle: "h23",
   });
-export default function Tickets({ sales, stores, correct, copy, names }) {
+export default function Tickets({
+  sales,
+  stores,
+  correct,
+  copy,
+  names,
+  request,
+}) {
   const modal = useRef(),
     [x, set] = useState(null),
     [mode, M] = useState(""),
@@ -40,7 +47,8 @@ export default function Tickets({ sales, stores, correct, copy, names }) {
     if (!reason) return E("Escribe el motivo para continuar.");
     B(true);
     try {
-      await correct(x, mode, f.get("payment") || x.paymentMethod, reason);
+      if (mode === "request") await request(x, reason);
+      else await correct(x, mode, f.get("payment") || x.paymentMethod, reason);
       modal.current.close();
     } catch (err) {
       fault("Tickets", err);
@@ -68,7 +76,11 @@ export default function Tickets({ sales, stores, correct, copy, names }) {
           )}
           <span className="way">{s.paymentMethod}</span>
           <span className={s.cancelled ? "badge void" : "badge"}>
-            {s.cancelled ? "Cancelado" : "Cobrado"}
+            {s.cancelled
+              ? "Cancelado"
+              : s.cancelRequest?.status === "pending"
+                ? "Por revisar"
+                : "Cobrado"}
           </span>
           <strong>{mx(s.total)}</strong>
           <ChevronRight size={18} />
@@ -105,6 +117,7 @@ export default function Tickets({ sales, stores, correct, copy, names }) {
                 {x.userName}
                 <b>{x.cancelled ? "Cancelado" : x.paymentMethod}</b>
               </div>
+              {x.branchInfo && <p>{x.branchInfo}</p>}
               <div className="soldItems">
                 {x.items.map((i, j) => (
                   <div className="salePair" key={j}>
@@ -152,6 +165,37 @@ export default function Tickets({ sales, stores, correct, copy, names }) {
                     · {a.reason}
                   </p>
                 ))}
+              {x.cancelRequest && (
+                <div className="cutWarning">
+                  <b>
+                    Solicitud de cancelación ·{" "}
+                    {
+                      {
+                        pending: "Pendiente",
+                        rejected: "Rechazada",
+                        approved: "Autorizada",
+                      }[x.cancelRequest.status]
+                    }
+                  </b>
+                  <div>
+                    {x.cancelRequest.name} · {stamp(x.cancelRequest.date)} ·{" "}
+                    {x.cancelRequest.reason}
+                  </div>
+                  {x.cancelRequest.decision && (
+                    <div>
+                      {x.cancelRequest.by} · {x.cancelRequest.decision}
+                    </div>
+                  )}
+                </div>
+              )}
+              {!x.cancelled &&
+                request &&
+                !mode &&
+                x.cancelRequest?.status !== "pending" && (
+                  <button className="redBtn" onClick={() => M("request")}>
+                    Solicitar cancelación
+                  </button>
+                )}
               {!x.cancelled && copy && (
                 <button
                   className="pinkBtn"
@@ -165,8 +209,7 @@ export default function Tickets({ sales, stores, correct, copy, names }) {
                 </button>
               )}
               {!x.cancelled &&
-                correct &&
-                x.local &&
+                ((correct && x.local) || mode === "request") &&
                 (!mode ? (
                   <div className="actionGroup">
                     <button onClick={() => M("change")}>
@@ -175,12 +218,26 @@ export default function Tickets({ sales, stores, correct, copy, names }) {
                     </button>
                     <button className="redBtn" onClick={() => M("cancel")}>
                       <Ban size={18} />
-                      Cancelar ticket
+                      {x.cancelRequest?.status === "pending"
+                        ? "Autorizar cancelación"
+                        : "Cancelar ticket"}
                     </button>
+                    {x.cancelRequest?.status === "pending" && (
+                      <button onClick={() => M("reject")}>
+                        Rechazar solicitud
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <form className="correction" onSubmit={submit}>
-                    {mode === "change" ? (
+                    {mode === "request" ? (
+                      <b>
+                        Gerencia debe autorizar la cancelación en este
+                        dispositivo. La venta sigue vigente.
+                      </b>
+                    ) : mode === "reject" ? (
+                      <b>La venta seguirá vigente.</b>
+                    ) : mode === "change" ? (
                       <label>
                         Nuevo método de pago
                         <select required name="payment" defaultValue="">
@@ -228,7 +285,11 @@ export default function Tickets({ sales, stores, correct, copy, names }) {
                       >
                         {mode === "change"
                           ? "Guardar cambio"
-                          : "Confirmar cancelación"}
+                          : mode === "request"
+                            ? "Enviar solicitud"
+                            : mode === "reject"
+                              ? "Confirmar rechazo"
+                              : "Confirmar cancelación"}
                       </button>
                     </div>
                   </form>

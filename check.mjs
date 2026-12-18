@@ -109,6 +109,8 @@ try {
     await page.waitForSelector(".basket");
   }
   await page.click('[title="Corte de caja"]');
+  await page.waitForSelector(".cutTickets tbody tr");
+  assert.match(await page.innerText(".cutTickets tbody"), /38.70/);
   await page.click('.drawerBox button:has-text("Cerrar turno")');
   await page.fill(".drawerBox [name=amount]", "38.70");
   await page.click(".drawerBox form .pinkBtn");

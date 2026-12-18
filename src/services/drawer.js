@@ -50,5 +50,20 @@ export async function balance(s) {
     Math.round(
       (s.openingCash + cash + moves.reduce((a, x) => a + x.amount, 0)) * 100,
     ) / 100;
-  return { ...s, saleIds:rows.map(r=>r.id), cash, card, transfer, expected, count: rows.length, moves };
+  return {
+    ...s,
+    tickets: rows.map(({ id, date, paymentMethod, total }) => ({
+      id,
+      date,
+      paymentMethod,
+      total,
+    })),
+    saleIds: rows.map((r) => r.id),
+    cash,
+    card,
+    transfer,
+    expected,
+    count: rows.length,
+    moves,
+  };
 }

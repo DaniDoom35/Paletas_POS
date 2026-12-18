@@ -1,7 +1,9 @@
 import { db } from "../db/index.js";
 export const stockKey = (branch, id) => "stock:" + branch + ":" + id;
 export async function catalog(branch) {
-  const products = await db.products.toArray();
+  const products = (await db.products.toArray()).filter(
+    (p) => !p.deletedAt && (!p.branchIds || p.branchIds.includes(branch)),
+  );
   const stocks = await db.deviceConfig.bulkGet(
     products.map((p) => stockKey(branch, p.id)),
   );
@@ -30,7 +32,14 @@ export async function adjust({
   classify = false,
 }) {
   const p = await db.products.get(id);
-  if (!p) throw Error("Producto no disponible");
+  if (
+    !p ||
+    (!returning &&
+      (p.deletedAt ||
+        (p.branchIds && !p.branchIds.includes(branch)) ||
+        (saleId && p.active === false)))
+  )
+    throw Error("Producto no disponible");
   const key = stockKey(branch, id);
   const before = (await db.deviceConfig.get(key)) || p;
   if (saleId && !returning && !before.trackStock) return false;

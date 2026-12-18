@@ -49,7 +49,7 @@ export default function FlavorEditor({
 }) {
   const dialog = useRef(),
     list = useRef();
-  const max = needsFlavor(item) ? 1 : capacity(item.name);
+  const max = needsFlavor(item) ? 1 : capacity(item.variantName || item.name);
   const [units, U] = useState(() =>
     cart
       .filter((x) => x.id === item.id)

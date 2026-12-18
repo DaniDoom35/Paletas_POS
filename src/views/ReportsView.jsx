@@ -1,5 +1,5 @@
-import SendClose from "./SendClose";
-import { Summary, ReviewCut } from "./Drawer";
+import CutList from "./CutList";
+
 import React, { useEffect, useState } from "react";
 import { db } from "../db";
 import { useAuth } from "../context/AuthContext";
@@ -9,19 +9,21 @@ const mx = (n) =>
   );
 import Audit from "./Audit";
 import { loadSales } from "../services/loadSales";
-export default function ReportsView({ tick }) {
+export default function ReportsView({ tick, store, chooseBranch }) {
   const { user: actor } = useAuth();
   const [status, setStatus] = useState("Local");
   const [s, setS] = useState([]),
     [b, setB] = useState([]),
     [u, setU] = useState([]),
-    [branch, setBranch] = useState(
-      actor.role === "owner" ? "all" : actor.branchId,
-    ),
     [from, setFrom] = useState(""),
     [to, setTo] = useState(""),
     [user, setUser] = useState("all"),
     [shifts, setShifts] = useState([]);
+  const branch = actor.role === "owner" ? store || "all" : actor.branchId;
+  function setBranch(id) {
+    chooseBranch(id);
+    setUser("all");
+  }
   async function load() {
     const allowed = (x) =>
       actor.role === "owner" || x.branchId === actor.branchId;
@@ -177,45 +179,9 @@ export default function ReportsView({ tick }) {
           >
             Hacer corte de caja
           </button>
-          {shifts
-            .filter(
-              (x) =>
-                x.endedAt &&
-                (branch === "all" || branch === x.branchId) &&
-                (user === "all" || user === x.userId) &&
-                (!from ||
-                  new Date(x.endedAt).toLocaleDateString("sv-SE") >= from) &&
-                (!to || new Date(x.endedAt).toLocaleDateString("sv-SE") <= to),
-            )
-            .sort((a, b) => b.endedAt.localeCompare(a.endedAt))
-            .map((x) => (
-              <details key={x.id}>
-                <summary>
-                  {new Date(x.endedAt).toLocaleString("es-MX")} · {x.userName} ·{" "}
-                  {b.find((y) => y.id === x.branchId)?.name} · Diferencia{" "}
-                  {mx(x.difference)}{" "}
-                  {!!x.difference &&
-                    (x.review ? " · Revisado" : " · Pendiente de revisión")}
-                </summary>
-                <Summary
-                  s={{
-                    ...x,
-                    branchName: b.find((y) => y.id === x.branchId)?.name,
-                  }}
-                />
-                <ReviewCut
-                  s={x}
-                  actor={actor}
-                  update={(updated) =>
-                    setShifts((list) =>
-                      list.map((t) => (t.id === updated.id ? updated : t)),
-                    )
-                  }
-                />
-                <SendClose s={x} />
-              </details>
-            ))}
-          <p className="noCuts">Sin cortes cerrados para estos filtros.</p>
+          <CutList
+            {...{ shifts, setShifts, actor, b, s, branch, user, from, to }}
+          />
         </section>
       )}
       {section === "Resumen" && (

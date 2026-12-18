@@ -1,4 +1,4 @@
-import { matches } from "../services/drawer";
+import { matches, folio } from "../services/drawer";
 import Tickets from "./Tickets";
 import React, { useRef, useState } from "react";
 import { db } from "../db";
@@ -26,6 +26,40 @@ export default function MyTickets({ user, branchId, print }) {
     Q("");
     set(await read());
     modal.current.showModal();
+  }
+  async function request(x, reason) {
+    await db.transaction("rw", db.sales, db.auditLogs, async () => {
+      const old = await db.sales.get(x.id);
+      if (
+        !old ||
+        old.userId !== user.id ||
+        old.branchId !== branchId ||
+        old.cancelled ||
+        old.cancelRequest?.status === "pending"
+      )
+        throw Error("Ticket no disponible");
+      const date = new Date().toISOString();
+      await db.sales.update(old.id, {
+        cancelRequest: {
+          status: "pending",
+          date,
+          actor: user.id,
+          name: user.name,
+          reason,
+        },
+        syncStatus: "pendiente",
+      });
+      await db.auditLogs.add({
+        id: crypto.randomUUID(),
+        action: "Solicitud de cancelación #" + folio(old.id),
+        entityId: old.id,
+        actorId: user.id,
+        branchId,
+        note: reason,
+        createdAt: date,
+      });
+    });
+    set(await read());
   }
   async function copy(id) {
     const x = await db.sales.get(id);
@@ -138,7 +172,7 @@ export default function MyTickets({ user, branchId, print }) {
           </b>
           <span>{filtered.filter((x) => x.cancelled).length} cancelados</span>
         </div>
-        <Tickets sales={filtered} copy={copy} />
+        <Tickets sales={filtered} request={request} copy={copy} />
       </dialog>
     </>
   );

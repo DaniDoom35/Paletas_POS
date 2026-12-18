@@ -1,5 +1,7 @@
-import {prefs,demo} from "../mode";
-import logo from "../../1.jpeg?inline";import {folio} from "../services/drawer";import React, { useEffect, useState } from "react";
+import { prefs, demo } from "../mode";
+import logo from "../../1.jpeg?inline";
+import { folio } from "../services/drawer";
+import React, { useEffect, useState } from "react";
 import { db } from "../db";
 const mx = (n) =>
   new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(
@@ -18,8 +20,12 @@ export default function ThermalTicket({ ticket }) {
     >
       <img src={logo} alt="La Michoacana" />
       {ticket.copy && <b>COPIA</b>}
-      {demo&&<b>DEMOSTRACIÓN</b>}<b>La Michoacana Natural Prime</b>
-      <span>{ticket.branchName || branch?.name || ticket.branchId}</span>
+      {demo && <b>DEMOSTRACIÓN</b>}
+      <b>La Michoacana Natural Prime</b>
+      <span>
+        Sucursal {ticket.branchName || branch?.name || ticket.branchId}
+      </span>
+      {ticket.branchInfo && <span>{ticket.branchInfo}</span>}
       <hr />
       <span>Folio {folio(ticket.id)}</span>
       <span>

@@ -1,4 +1,5 @@
 import Tickets from "./Tickets";
+import { StoreInfo } from "./StoreInfo";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { loadSales } from "../services/loadSales";
@@ -7,10 +8,11 @@ import { Download } from "lucide-react";
 const money = (n) =>
   n.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 const day = (d) => new Date(d).toLocaleDateString("sv-SE");
-export default function ManagerView({ tick, navigate }) {
+export default function ManagerView({ tick, navigate, store, setStore }) {
   const { user } = useAuth(),
     owner = user.role === "owner";
-  const [branch, B] = useState(owner ? "" : user.branchId),
+  const branch = owner ? store : user.branchId,
+    B = setStore,
     [date, D] = useState(day(Date.now())),
     [status, S] = useState("Local"),
     [sales, set] = useState([]),
@@ -97,21 +99,27 @@ export default function ManagerView({ tick, navigate }) {
   return (
     <div className="manager desk">
       <section className="card">
-        <h2>Resumen diario</h2>{" "}
+        <h2>Resumen diario · {names.get(branch) || "Todas las sucursales"}</h2>
+        {owner && branch && (
+          <StoreInfo key={branch} branch={branch} user={user} />
+        )}{" "}
         <p>
           {status} ·{" "}
           {owner ? "Dueño" : "Gerente de " + (names.get(branch) || branch)}
         </p>
         <div className="deskTools">
           {owner && (
-            <select value={branch} onChange={(e) => B(e.target.value)}>
-              <option value="">Todas las sucursales</option>
-              {[...names].map(([id, n]) => (
-                <option key={id} value={id}>
+            <div className="storeTabs">
+              {[["", "Todas las sucursales"], ...names].map(([id, n]) => (
+                <button
+                  key={id}
+                  aria-pressed={branch === id}
+                  onClick={() => B(id)}
+                >
                   {n}
-                </option>
+                </button>
               ))}
-            </select>
+            </div>
           )}
           <input type="date" value={date} onChange={(e) => D(e.target.value)} />
           <button onClick={() => D(day(Date.now()))}>Hoy</button>

@@ -1,5 +1,6 @@
-import {demo} from "../mode.js";import Dexie from "dexie";
-export const db = new Dexie(demo?"prime-sandbox-v1":"paletas-pos");
+import { demo } from "../mode.js";
+import Dexie from "dexie";
+export const db = new Dexie(demo ? "prime-sandbox-v1" : "paletas-pos");
 db.version(1).stores({
   products: "id,category,name,stock",
   sales: "id,date,syncStatus,paymentMethod",
@@ -106,5 +107,7 @@ export async function ensureSeed() {
 }
 export async function loginPin(pin) {
   const hash = await pinHash(pin);
-  return (await db.users.toArray()).find((u) => u.pinHash === hash && u.active);
+  return (await db.users.toArray()).find(
+    (u) => u.pinHash === hash && u.active && !u.deletedAt,
+  );
 }

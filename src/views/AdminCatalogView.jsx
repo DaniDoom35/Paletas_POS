@@ -1,4 +1,6 @@
 import { prefs, demo } from "../mode";
+import StaffRecord from "./StaffRecord";
+import Products from "./Products";
 import Offers from "./Offers";
 import React, { useEffect, useState } from "react";
 import { db } from "../db";
@@ -7,6 +9,7 @@ import { queueSync } from "../services/sync";
 const uid = () => crypto.randomUUID();
 export default function AdminCatalogView({ staff = false }) {
   const { user } = useAuth(),
+    [archived, archive] = useState(false),
     [ps, setPs] = useState([]),
     [bs, setBs] = useState([]),
     [us, setUs] = useState([]),
@@ -25,48 +28,6 @@ export default function AdminCatalogView({ staff = false }) {
     load();
   }, []);
   const branches = bs.filter((x) => x.active !== false);
-  async function product(e) {
-    e.preventDefault();
-    const branchId = null,
-      f = new FormData(e.currentTarget),
-      id = uid(),
-      price = +f.get("price");
-    const p = {
-      id,
-      name: String(f.get("name")).trim(),
-      category: f.get("category"),
-      sku: id.slice(0, 6).toUpperCase(),
-      price,
-      basePrice: price,
-      stock: 0,
-      trackStock: false,
-      lowStock: 8,
-      active: true,
-      emoji: "🍦",
-      color: "#f6c3bc",
-    };
-    await db.products.add(p);
-    await db.priceHistory.add({
-      id: uid(),
-      productId: id,
-      newPrice: price,
-      branchId: branchId || null,
-      createdAt: new Date().toISOString(),
-      userId: user.id,
-    });
-    if (branchId)
-      await db.branchPrices.add({
-        branchProduct: `${branchId}:${id}`,
-        branchId,
-        productId: id,
-        price,
-      });
-    await queueSync("products", p);
-    await audit("product.create", id, p);
-    e.target.reset();
-    setMsg("Producto guardado offline y agregado a sincronización");
-    load();
-  }
   async function branch(e) {
     e.preventDefault();
     const f = new FormData(e.currentTarget),
@@ -138,6 +99,8 @@ export default function AdminCatalogView({ staff = false }) {
     await queueSync("audit_logs", a);
   }
   async function toggle(store, obj) {
+    if (store === "users" && (await db.users.get(obj.id))?.deletedAt)
+      return load();
     const next = { ...obj, active: obj.active === false };
     await db[store].put(next);
     await audit(store + (next.active ? " · Activación" : " · Baja"), obj.id, {
@@ -179,57 +142,7 @@ export default function AdminCatalogView({ staff = false }) {
           <>
             <h3>Productos y precios · MXN</h3>
             <p>El precio guardado en cada venta permanece como histórico.</p>
-            {user.role === "owner" && (
-              <form className="productForm" onSubmit={product}>
-                <input required name="name" placeholder="Ej. Fresa con crema" />
-                <select required name="category">
-                  <option>Paletas de agua</option>
-                  <option>Paletas de leche</option>
-                  <option>Helados</option>
-                  <option>Aguas de sabor</option>
-                </select>
-                <input
-                  required
-                  name="price"
-                  type="number"
-                  min="0"
-                  step=".01"
-                  placeholder="Precio en MXN"
-                />
-                <button className="addProductButton">+ Agregar producto</button>
-              </form>
-            )}
-            <div className="productList">
-              {ps.map((p) => (
-                <article className="productRow" key={p.id}>
-                  <span className="productEmoji">{p.emoji || "🍦"}</span>
-                  <div className="productRowName">
-                    <strong>{p.name}</strong>
-                    <small>{p.category}</small>
-                  </div>
-                  <strong className="productPrice">
-                    ${Number(p.price).toFixed(2)} <small>MXN</small>
-                  </strong>
-                  <span
-                    className={
-                      p.active === false
-                        ? "productStatus inactive"
-                        : "productStatus"
-                    }
-                  >
-                    {p.active === false ? "Inactivo" : "Activo"}
-                  </span>
-                  {user.role === "owner" && (
-                    <button
-                      className="simpleAction"
-                      onClick={() => toggle("products", p)}
-                    >
-                      {p.active === false ? "Activar" : "Desactivar"}
-                    </button>
-                  )}
-                </article>
-              ))}
-            </div>
+            <Products {...{ ps, bs, user, load }} />
           </>
         )}
         {tab === "Sucursales" && (
@@ -308,42 +221,55 @@ export default function AdminCatalogView({ staff = false }) {
                 <button className="export">Nuevo usuario</button>
               </form>
             )}
+            <div className="storeTabs">
+              <button aria-pressed={!archived} onClick={() => archive(false)}>
+                Personal
+              </button>
+              <button aria-pressed={archived} onClick={() => archive(true)}>
+                Eliminados ({us.filter((u) => u.deletedAt).length})
+              </button>
+            </div>
             <div className="staffCards">
-              {us.map((u) => (
-                <div className="tr profile" key={u.id}>
-                  <i>
-                    {u.name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")
-                      .slice(0, 2)}
-                  </i>
-                  <span>
-                    <b>{u.name}</b>
-                    <small>{u.email || "Sin correo"}</small>
-                  </span>
-                  <span>
-                    {
+              {us
+                .filter((u) => !!u.deletedAt === archived)
+                .map((u) => (
+                  <div className="tr profile" key={u.id}>
+                    <i>
+                      {u.name
+                        .split(" ")
+                        .map((n) => n[0])
+                        .join("")
+                        .slice(0, 2)}
+                    </i>
+                    <span>
+                      <b>{u.name}</b>
+                      <small>{u.email || "Sin correo"}</small>
+                    </span>
+                    <span>
                       {
-                        owner: "Dueño",
-                        branch_manager: "Gerente",
-                        cashier: "Cajero",
-                      }[u.role]
-                    }
-                  </span>
-                  <span
-                    className={u.active === false ? "inactive" : "activeUser"}
-                  >
-                    {bs.find((b) => b.id === u.branchId)?.name || "Global"} ·{" "}
-                    {u.active === false ? "Inactivo" : "Activo"}
-                  </span>
-                  {user.role === "owner" && user.id !== u.id && (
-                    <button onClick={() => toggle("users", u)}>
-                      {u.active === false ? "Activar" : "Desactivar"}
-                    </button>
-                  )}
-                </div>
-              ))}
+                        {
+                          owner: "Dueño",
+                          branch_manager: "Gerente",
+                          cashier: "Cajero",
+                        }[u.role]
+                      }
+                    </span>
+                    <span
+                      className={u.active === false ? "inactive" : "activeUser"}
+                    >
+                      {bs.find((b) => b.id === u.branchId)?.name || "Global"} ·{" "}
+                      {u.active === false ? "Inactivo" : "Activo"}
+                    </span>
+                    <StaffRecord {...{ actor: user, u, load, bs }} />
+                    {!u.deletedAt &&
+                      user.role === "owner" &&
+                      user.id !== u.id && (
+                        <button onClick={() => toggle("users", u)}>
+                          {u.active === false ? "Activar" : "Desactivar"}
+                        </button>
+                      )}
+                  </div>
+                ))}
             </div>
           </>
         )}

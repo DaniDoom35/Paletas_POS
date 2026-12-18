@@ -15,7 +15,7 @@ const fmt = (d) =>
     dateStyle: "medium",
     timeStyle: "medium",
   });
-export default function StockGroups({ items, branch, user, load, q }) {
+export default function StockGroups({ items, branch, user, load, q, sold }) {
   const [cat, C] = useState("Todas"),
     [msg, M] = useState(""),
     [active, A] = useState(null),
@@ -49,6 +49,7 @@ export default function StockGroups({ items, branch, user, load, q }) {
       id,
       name,
       category: f.get("category"),
+      branchIds: [branch],
       family: f.get("group").trim(),
       price,
       basePrice: price,
@@ -183,7 +184,8 @@ export default function StockGroups({ items, branch, user, load, q }) {
               <span>
                 <b>{group(list[0])}</b>
                 <small>
-                  {list[0].category} · {list.length}{" "}
+                  {list.reduce((n, p) => n + (sold[p.id] || 0), 0)} vendidas ·{" "}
+                  {list.length}{" "}
                   {list.length === 1 ? "presentación" : "presentaciones"}
                 </small>
               </span>
@@ -192,7 +194,7 @@ export default function StockGroups({ items, branch, user, load, q }) {
                   ? list
                       .filter((x) => x.trackStock)
                       .reduce((n, x) => n + x.stock, 0) + " uds."
-                  : "Sin conteo"}
+                  : "Solo ventas"}
               </strong>
               <ChevronDown size={18} />
             </summary>
@@ -200,10 +202,10 @@ export default function StockGroups({ items, branch, user, load, q }) {
               <button className="variant" key={p.id} onClick={() => history(p)}>
                 <span>
                   {p.name}
-                  <small>Ver movimientos</small>
+                  <small>{sold[p.id] || 0} vendidas · Ver movimientos</small>
                 </span>
                 <span>${p.price}</span>
-                <b>{p.trackStock ? p.stock + " uds." : "Sin control"}</b>
+                <b>{p.trackStock ? p.stock + " uds." : "Solo ventas"}</b>
               </button>
             ))}
           </details>

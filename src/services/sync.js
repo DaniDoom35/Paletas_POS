@@ -57,6 +57,8 @@ export async function syncPending() {
         .filter(
           (x) =>
             x.cancelled === sale.cancelled &&
+            x.cancelRequest?.date === sale.cancelRequest?.date &&
+            x.cancelRequest?.status === sale.cancelRequest?.status &&
             x.actions?.length === sale.actions?.length,
         )
         .modify({

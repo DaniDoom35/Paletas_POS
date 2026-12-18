@@ -38,7 +38,15 @@ export function Summary({ s }) {
           ["Tarjeta", s.card],
           ["Transferencia", s.transfer],
           ...(s.moves || []).map((m) => [
-            new Date(m.date).toLocaleTimeString("es-MX") + " · " + m.reason,
+            (m.type === "Resguardo"
+              ? "Salida · Resguardo"
+              : m.amount < 0
+                ? "Salida · Retiro"
+                : "Entrada") +
+              " · " +
+              new Date(m.date).toLocaleString("es-MX") +
+              " · " +
+              (m.reason || "").replace(/^Resguardo · /, ""),
             m.amount,
           ]),
           ["Efectivo esperado", s.expected],
@@ -71,6 +79,36 @@ export function Summary({ s }) {
             ),
         )}
       </div>
+      {s.tickets?.length > 0 && (
+        <section className="cutTickets">
+          <h3>Tickets cobrados</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Folio y fecha</th>
+                <th>Pago</th>
+                <th>Total MXN</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.tickets.map((t) => (
+                <tr key={t.id}>
+                  <td>
+                    #{folio(t.id)}
+                    <small>
+                      {new Date(t.date).toLocaleString("es-MX", {
+                        hour12: false,
+                      })}
+                    </small>
+                  </td>
+                  <td>{t.paymentMethod}</td>
+                  <td>{mx(t.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
       {!!s.difference && (
         <div className="cutWarning">
           <b>
@@ -95,7 +133,14 @@ export function Summary({ s }) {
     </div>
   );
 }
-export default function Drawer({ user, branchId, branchName, onClosed }) {
+export default function Drawer({
+  user,
+  branchId,
+  branchName,
+  onClosed,
+  branches,
+  chooseBranch,
+}) {
   const ref = useRef(),
     [s, S] = useState(null),
     [mode, M] = useState(""),
@@ -106,12 +151,17 @@ export default function Drawer({ user, branchId, branchName, onClosed }) {
     mode === "Cerrar turno" && counted !== ""
       ? Math.round((Number(counted) - s.expected) * 100) / 100
       : 0;
-  async function open() {
-    const active = await current(user, branchId);
-    S(active ? await balance(active) : null);
-    M(active ? "" : "Abrir caja");
-    E("");
-    ref.current.showModal();
+  async function open(id = branchId) {
+    B(true);
+    try {
+      const active = await current(user, id);
+      S(active ? await balance(active) : null);
+      M(active ? "" : "Abrir caja");
+      E("");
+      if (!ref.current.open) ref.current.showModal();
+    } finally {
+      B(false);
+    }
   }
   async function submit(e) {
     e.preventDefault();
@@ -196,7 +246,7 @@ export default function Drawer({ user, branchId, branchName, onClosed }) {
   }
   return (
     <>
-      <button className="nav" title="Corte de caja" onClick={open}>
+      <button className="nav" title="Corte de caja" onClick={() => open()}>
         <Calculator />
         <small>Corte de caja</small>
       </button>
@@ -219,6 +269,27 @@ export default function Drawer({ user, branchId, branchName, onClosed }) {
             </button>
           </div>
           <div className="receiptBody">
+            {user.role === "owner" && (
+              <label className="cutBranch">
+                Sucursal de caja
+                <select
+                  disabled={busy || (!!s && !!mode)}
+                  value={branchId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    if (chooseBranch(id)) open(id);
+                  }}
+                >
+                  {branches
+                    .filter((b) => b.active !== false)
+                    .map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
             {s ? (
               <Summary s={{ ...s, branchName }} />
             ) : (
@@ -236,7 +307,11 @@ export default function Drawer({ user, branchId, branchName, onClosed }) {
             )}
 
             {mode ? (
-              <form className="correction" key={mode} onSubmit={submit}>
+              <form
+                className="correction"
+                key={branchId + mode}
+                onSubmit={submit}
+              >
                 <h3>{mode === "Cerrar turno" ? "Conteo final" : mode}</h3>
                 <label>
                   {mode === "Cerrar turno"

@@ -53,6 +53,7 @@ function Clock() {
 export default function App() {
   const { user, login, logout, error } = useAuth(),
     [receipt, setReceipt] = useState(null),
+    [store, setStore] = useState(""),
     [view, setView] = useState("cashier"),
     [pin, setPin] = useState(""),
     [online, setOnline] = useState(navigator.onLine),
@@ -121,6 +122,21 @@ export default function App() {
         </form>
       </div>
     );
+  function chooseBranch(id) {
+    if (!id || id === "all") {
+      setStore("");
+      return true;
+    }
+    if (!branches.some((b) => b.id === id && b.active !== false)) return false;
+    if (id !== activeBranch && document.querySelector(".basket .entry")) {
+      window.alert("Termina o pausa el ticket antes de cambiar de sucursal.");
+      return false;
+    }
+    setActiveBranch(id);
+    prefs.setItem("activeBranchId", id);
+    setStore(id);
+    return true;
+  }
   const owner = user.role === "owner",
     manager = owner || user.role === "branch_manager";
   const title = {
@@ -146,6 +162,8 @@ export default function App() {
           <small>Caja</small>
         </button>
         <Drawer
+          branches={branches}
+          chooseBranch={chooseBranch}
           onClosed={(s) => {
             setReceipt({ s, user });
             setView("cashier");
@@ -236,13 +254,13 @@ export default function App() {
               {online ? <Wifi size={15} /> : <WifiOff size={15} />}{" "}
               {online ? "Con internet" : "Modo sin conexión"}
             </span>
-            {owner && view === "inventory" ? (
+            {owner && ["inventory", "cashier"].includes(view) ? (
               <select
+                aria-label="Sucursal de caja"
                 className="branchBadge"
                 value={activeBranch}
                 onChange={(e) => {
-                  setActiveBranch(e.target.value);
-                  prefs.activeBranchId = e.target.value;
+                  chooseBranch(e.target.value);
                 }}
               >
                 {branches
@@ -255,11 +273,15 @@ export default function App() {
               </select>
             ) : (
               <span className="branchBadge">
-                {owner && view !== "cashier"
-                  ? "Todas las sucursales"
-                  : branches.find((b) => b.id === user.branchId)?.name ||
-                    branches.find((b) => b.id === activeBranch)?.name ||
-                    "Sucursal sin asignar"}
+                {owner && ["manager", "reports"].includes(view)
+                  ? branches.find((x) => x.id === store)?.name ||
+                    store ||
+                    "Todas las sucursales"
+                  : owner && view !== "cashier"
+                    ? "Todas las sucursales"
+                    : branches.find((b) => b.id === user.branchId)?.name ||
+                      branches.find((b) => b.id === activeBranch)?.name ||
+                      "Sucursal sin asignar"}
               </span>
             )}
             <button
@@ -296,13 +318,20 @@ export default function App() {
         </header>
         {!manager || view === "cashier" ? (
           <CashierView
+            key={activeBranch}
             tick={tick}
             branchId={owner ? activeBranch : user.branchId || activeBranch}
           />
         ) : view === "manager" ? (
-          <ManagerView tick={tick} navigate={setView} />
+          <ManagerView
+            store={store}
+            setStore={chooseBranch}
+            tick={tick}
+            navigate={setView}
+          />
         ) : view === "inventory" ? (
           <Operations
+            switchBranch={chooseBranch}
             key={owner ? activeBranch : user.branchId}
             user={user}
             branches={branches}
@@ -313,7 +342,7 @@ export default function App() {
         ) : view === "catalog" && owner ? (
           <AdminCatalogView />
         ) : (
-          <ReportsView tick={tick} />
+          <ReportsView store={store} chooseBranch={chooseBranch} tick={tick} />
         )}
       </main>
     </div>

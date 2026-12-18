@@ -1,4 +1,4 @@
-import { prefs } from "../mode";
+import { demo, prefs } from "../mode";
 import FlavorEditor from "./FlavorEditor";
 import { CashAlert } from "../CashLimit";
 import { record, fault } from "../services/log";
@@ -6,7 +6,7 @@ import { folio } from "../services/drawer";
 import MyTickets from "./MyTickets";
 import { catalog, adjust, available } from "../services/stock";
 import { start } from "../services/drawer";
-import Treat, { flavors, needsFlavor } from "./Treat";
+import Treat, { tone, flavors, needsFlavor } from "./Treat";
 import { priceCart } from "../services/offers";
 import {
   Printer,
@@ -35,6 +35,7 @@ export default function CashierView({ tick, branchId }) {
   const [preview, setPreview] = useState(
     () => prefs.getItem(previewKey) === "yes",
   );
+  const [visible, showReceipt] = useState(false);
   function togglePreview() {
     const next = !preview;
     setPreview(next);
@@ -118,7 +119,18 @@ export default function CashierView({ tick, branchId }) {
     reportPrint(false);
     let saved = false;
     try {
-      const branchName = (await db.branches.get(branchId))?.name || branchId;
+      const store = await db.branches.get(branchId),
+        branchName = store?.name || branchId,
+        branchInfo = [
+          /^Sucursal (principal|norte)$/i.test(store?.address)
+            ? ""
+            : store?.address,
+          store?.city,
+          store?.postalCode && "C.P. " + store.postalCode,
+          store?.phone && "Tel. " + store.phone,
+        ]
+          .filter(Boolean)
+          .join(" · ");
       const id = crypto.randomUUID(),
         date = new Date().toISOString();
       await db.transaction(
@@ -150,6 +162,7 @@ export default function CashierView({ tick, branchId }) {
             id,
             date,
             branchName,
+            branchInfo,
             total,
             grossTotal,
             discount,
@@ -184,6 +197,7 @@ export default function CashierView({ tick, branchId }) {
       const receipt = {
         id,
         branchName,
+        branchInfo,
         date,
         total,
         paymentMethod: payment,
@@ -205,6 +219,7 @@ export default function CashierView({ tick, branchId }) {
         ),
       };
       saved = true;
+      showReceipt(preview);
       notify(receipt);
       setLastTicket(receipt);
       setCart([]);
@@ -227,7 +242,7 @@ export default function CashierView({ tick, branchId }) {
     }
   }
   useEffect(() => {
-    if (!lastTicket) return;
+    if (!lastTicket || (demo && !lastTicket.copy)) return;
     async function print() {
       try {
         const img = document.querySelector(".printOnly .thermalTicket img");
@@ -342,7 +357,7 @@ export default function CashierView({ tick, branchId }) {
               return (
                 <button
                   className="tile"
-                  style={{ background: p.color }}
+                  data-tone={tone(p)}
                   key={p.id}
                   disabled={p.trackStock && qty >= p.stock}
                   onClick={() =>
@@ -398,13 +413,13 @@ export default function CashierView({ tick, branchId }) {
               <div className="receiptPreview">
                 <button
                   type="button"
-                  aria-expanded={preview}
-                  onClick={togglePreview}
+                  aria-expanded={visible}
+                  onClick={() => showReceipt(!visible)}
                 >
                   <ReceiptText size={18} />
-                  {preview ? "Ocultar ticket" : "Ver ticket"}
+                  {visible ? "Ocultar ticket" : "Ver ticket"}
                 </button>
-                {preview && <ThermalTicket ticket={success} />}
+                {visible && <ThermalTicket ticket={success} />}
               </div>
             )}
             {!count && !success && (
@@ -598,8 +613,13 @@ export default function CashierView({ tick, branchId }) {
             onClick={togglePreview}
           >
             <ReceiptText size={20} />
-            Mostrar ticket al cobrar <b>{preview ? "Sí" : "No"}</b>
+            Ver ticket en pantalla <b>{preview ? "Sí" : "No"}</b>
           </button>
+          <small className="printHint">
+            {demo
+              ? "Demo · Impresión solo al reimprimir"
+              : "La impresión automática permanece activa"}
+          </small>
           {failure && <p role="alert">{failure}</p>}
           <button
             className="go"

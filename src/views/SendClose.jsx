@@ -38,11 +38,23 @@ export default function SendClose({ s, closedBy }) {
       "Transferencia: " + mx(s.transfer),
       ...(s.moves || []).map(
         (m) =>
+          (m.amount < 0 ? "Salida · " : "Entrada · ") +
           new Date(m.date).toLocaleTimeString("es-MX") +
           " " +
           m.reason +
           " " +
           mx(m.amount),
+      ),
+      ...(s.tickets || []).map(
+        (t) =>
+          "#" +
+          folio(t.id) +
+          " " +
+          new Date(t.date).toLocaleString("es-MX") +
+          " " +
+          t.paymentMethod +
+          " " +
+          mx(t.total),
       ),
       "Esperado: " + mx(s.expected),
       "Contado: " + mx(s.countedCash),

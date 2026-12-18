@@ -37,10 +37,11 @@ try {
   await login("2345");
   await p.click('[title="Reportes"]');
   await p.click('button:has-text("Cortes de caja")');
-  await p.click('summary:has-text("Pendiente de revisión")');
+  await p.click('button:has-text("Pendiente de revisión")');
   await p.fill(".reviewCut textarea", "Verificados comprobantes");
   await p.click(".reviewCut button");
   await p.waitForSelector('.cutWarning:has-text("Verificados comprobantes")');
+  await p.keyboard.press("Escape");
   await p.click('[title="Inventario"]');
   await p.click('button:has-text("Bitácora")');
   await p.waitForSelector('.ops .best:has-text("Verificados comprobantes")');
