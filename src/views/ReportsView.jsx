@@ -1,5 +1,5 @@
 import SendClose from "./SendClose";
-import { Summary } from "./Drawer";
+import { Summary, ReviewCut } from "./Drawer";
 import React, { useEffect, useState } from "react";
 import { db } from "../db";
 import { useAuth } from "../context/AuthContext";
@@ -193,9 +193,25 @@ export default function ReportsView({ tick }) {
                 <summary>
                   {new Date(x.endedAt).toLocaleString("es-MX")} · {x.userName} ·{" "}
                   {b.find((y) => y.id === x.branchId)?.name} · Diferencia{" "}
-                  {mx(x.difference)}
+                  {mx(x.difference)}{" "}
+                  {!!x.difference &&
+                    (x.review ? " · Revisado" : " · Pendiente de revisión")}
                 </summary>
-                <Summary s={x} />
+                <Summary
+                  s={{
+                    ...x,
+                    branchName: b.find((y) => y.id === x.branchId)?.name,
+                  }}
+                />
+                <ReviewCut
+                  s={x}
+                  actor={actor}
+                  update={(updated) =>
+                    setShifts((list) =>
+                      list.map((t) => (t.id === updated.id ? updated : t)),
+                    )
+                  }
+                />
                 <SendClose s={x} />
               </details>
             ))}

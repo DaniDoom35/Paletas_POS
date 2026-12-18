@@ -13,6 +13,14 @@ export function AuthProvider({ children }) {
       }
     }),
     [error, setError] = useState("");
+  React.useEffect(() => {
+    function changed(e) {
+      if (e.key === null || e.key === (demo ? "demo:" : "") + "paletas-user")
+        setUser(null);
+    }
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, []);
   async function login(pin) {
     const found = await loginPin(pin);
     if (!found) {

@@ -135,3 +135,110 @@
     display: none !important;
   }
 }
+.cutInfo {
+  max-width: 680px;
+  margin: 0 auto 16px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  color: #183936;
+}
+.cutBrand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  line-height: 1.55;
+}
+.cutBrand img {
+  width: 68px;
+  height: 70px;
+  object-fit: contain;
+}
+.cutBrand strong {
+  font-size: 17px;
+}
+.cutDates {
+  margin: 12px 0;
+  font-size: 14px;
+  color: #46615f;
+  line-height: 1.6;
+}
+.cutTable {
+  border: 1px solid #cededa;
+  border-radius: 14px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.cutTable .salePair {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  margin: 0;
+  border-bottom: 1px solid #e2ede9;
+}
+.cutTable .salePair strong {
+  white-space: nowrap;
+}
+.cutTable .salePair:nth-child(odd) {
+  background: #f5f9f8;
+}
+.cutTable .salePair.expected,
+.cutTable .salePair:first-child {
+  background: #e1f4ef;
+  color: #005849;
+  font-weight: 700;
+}
+.cutWarning,
+.cutTable .salePair.variance {
+  background: #fff2dd;
+  color: #804000;
+  padding: 14px;
+}
+.cutWarning {
+  margin: 14px 0;
+  border-radius: 12px;
+  line-height: 1.5;
+}
+@media screen {
+  dialog.saleDialog.drawerBox {
+    width: min(580px, 96vw);
+    max-width: 96vw;
+  }
+  .drawerBox textarea,
+  .reviewCut textarea {
+    display: block;
+    width: 100%;
+    min-height: 90px;
+    border: 1px solid #acc9c2;
+    border-radius: 10px;
+    padding: 12px;
+    font: inherit;
+  }
+  .drawerBox .actionGroup {
+    flex-wrap: wrap;
+  }
+  .drawerBox .actionGroup button {
+    min-height: 46px;
+  }
+}
+@media print {
+  dialog.drawerBox[open] .receiptBody {
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 8px;
+  }
+  .drawerBox .cutInfo {
+    margin: 0;
+    max-width: none;
+    color: black;
+  }
+  .drawerBox .cutTable .salePair {
+    border-bottom: 1px solid #aaa;
+    padding: 8px 12px;
+    break-inside: avoid;
+  }
+  .drawerBox .saleTitle {
+    background: white;
+    color: black;
+  }
+}

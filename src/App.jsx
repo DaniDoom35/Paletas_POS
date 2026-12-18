@@ -2,7 +2,7 @@ import { fault } from "./services/log";
 import { prefs, demo } from "./mode";
 import Operations from "./views/Operations";
 import { Users, Boxes } from "lucide-react";
-import Drawer from "./views/Drawer";
+import Drawer, { ClosedReceipt } from "./views/Drawer";
 import React, { useEffect, useState } from "react";
 import {
   ShoppingBag,
@@ -52,6 +52,7 @@ function Clock() {
 }
 export default function App() {
   const { user, login, logout, error } = useAuth(),
+    [receipt, setReceipt] = useState(null),
     [view, setView] = useState("cashier"),
     [pin, setPin] = useState(""),
     [online, setOnline] = useState(navigator.onLine),
@@ -90,6 +91,8 @@ export default function App() {
   useEffect(() => {
     if (online) sync();
   }, [online]);
+  if (receipt && !user)
+    return <ClosedReceipt {...receipt} close={() => setReceipt(null)} />;
   if (!user)
     return (
       <div className="login">
@@ -143,6 +146,17 @@ export default function App() {
           <small>Caja</small>
         </button>
         <Drawer
+          onClosed={(s) => {
+            setReceipt({ s, user });
+            setView("cashier");
+            logout();
+          }}
+          branchName={
+            branches.find(
+              (b) =>
+                b.id === (owner ? activeBranch : user.branchId || activeBranch),
+            )?.name
+          }
           user={user}
           branchId={owner ? activeBranch : user.branchId || activeBranch}
         />
@@ -220,7 +234,7 @@ export default function App() {
           <div className="headerRight">
             <span className={online ? "connection" : "connection offline"}>
               {online ? <Wifi size={15} /> : <WifiOff size={15} />}{" "}
-              {online ? "En línea" : "Modo sin conexión"}
+              {online ? "Con internet" : "Modo sin conexión"}
             </span>
             {owner && view === "inventory" ? (
               <select

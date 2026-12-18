@@ -1,4 +1,4 @@
-import {prefs,demo} from "../mode";
+import { prefs, demo } from "../mode";
 import React, { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { db } from "../db";
@@ -9,11 +9,13 @@ const mx = (n) =>
     style: "currency",
     currency: "MXN",
   });
-export default function SendClose({ s }) {
-  const { user } = useAuth();
+export default function SendClose({ s, closedBy }) {
+  const { user: activeUser } = useAuth();
+  const user = closedBy || activeUser;
   const [email, set] = useState(prefs.getItem("closeEmail") || ""),
     [status, S] = useState("");
-  if(demo)return <p>Demostración · Envío desactivado</p>;async function send(e) {
+  if (demo) return null;
+  async function send(e) {
     e.preventDefault();
     const to = email.trim();
     const branch = (await db.branches.get(s.branchId))?.name || s.branchId;
@@ -45,6 +47,8 @@ export default function SendClose({ s }) {
       "Esperado: " + mx(s.expected),
       "Contado: " + mx(s.countedCash),
       "Diferencia: " + mx(s.difference),
+      s.explanation || "",
+      s.review?.note || "",
     ].join("\n");
     if (user.role === "owner") prefs.setItem("closeEmail", to);
     await db.auditLogs.add({

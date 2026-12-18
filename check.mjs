@@ -117,6 +117,8 @@ try {
   );
   await page.waitForSelector(".drawerBox .sendClose input");
   await page.click(".drawerBox .saleTitle button");
+  await page.fill(".login input", "9999");
+  await page.click(".login button");
   await page.click('[title="Inventario"]');
   await page.waitForSelector("text=3 uds.");
   await page.click('[title="Caja"]');

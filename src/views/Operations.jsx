@@ -79,7 +79,14 @@ export default function Operations({ user, branch, branches }) {
           x.endedAt,
           x.userId,
           "Corte #" + folio(x.id),
-          "Contado $" + x.countedCash + " · Diferencia $" + x.difference,
+          "Esperado $" +
+            x.expected +
+            " · Contado $" +
+            x.countedCash +
+            " · Diferencia $" +
+            x.difference +
+            " · " +
+            (x.explanation || ""),
         );
     }
     for (const x of await describeMoves(moves))
