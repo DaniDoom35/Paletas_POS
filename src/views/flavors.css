@@ -1,0 +1,225 @@
+.till dialog.flavors {
+  width: min(1060px, 96vw);
+  height: min(780px, 94dvh);
+  max-height: 94dvh;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 24px;
+  padding: 0;
+  margin: auto;
+  color: #163c39;
+  background: white;
+  overflow: hidden;
+}
+.flavors[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.flavors::backdrop {
+  background: #132d38a1;
+  backdrop-filter: blur(4px);
+}
+.flavorHead,
+.flavorFoot,
+.flavors h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.flavorHead,
+.flavorFoot {
+  padding: 16px 24px;
+  border-bottom: 1px solid #e1ebe8;
+}
+.flavorHead > svg {
+  width: 44px;
+  height: 44px;
+  padding: 9px;
+  background: #dbf4e8;
+  border-radius: 15px;
+}
+.flavorHead button {
+  margin-left: auto;
+  background: #eff4f3;
+}
+.flavorBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32%;
+  min-height: 0;
+}
+.flavorGrid,
+.portionList {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.flavorGrid {
+  padding: 0 22px 20px;
+}
+.flavorGrid section > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 9px;
+}
+.flavorGrid h3 {
+  margin: 16px 0 10px;
+  font-size: 16px;
+}
+.till .flavors section button {
+  width: 100%;
+  margin: 0;
+  min-height: 58px;
+  justify-content: flex-start;
+  line-height: 1.15;
+  padding: 10px;
+  text-align: left;
+  font-size: 14px;
+  background: color-mix(in srgb, var(--fruit) 12%, white);
+  border: 1px solid color-mix(in srgb, var(--fruit) 22%, white);
+  color: #293333;
+}
+.flavorGrid i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--fruit);
+  box-shadow:
+    inset -2px -3px 0 #0001,
+    inset 3px 3px 0 #fff4;
+}
+.flavorGrid b {
+  margin-left: auto;
+  border-radius: 20px;
+  padding: 4px 7px;
+  background: #007666;
+  color: white;
+}
+.till .flavorGrid button:has(b) {
+  border-color: var(--fruit);
+  box-shadow: inset 0 0 0 1px var(--fruit);
+}
+.portionPanel {
+  background: #f3f7f6;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 0;
+  gap: 12px;
+  padding: 16px;
+}
+.portionPanel h3 {
+  margin: 0 0 5px;
+}
+.flavors small,
+.flavors strong {
+  display: block;
+}
+.flavors small {
+  font-size: 13px;
+  color: #486863;
+  font-weight: 500;
+}
+.portion {
+  display: grid;
+  grid-template-columns: 1fr 44px;
+  align-items: center;
+  background: white;
+  padding: 6px;
+  border-radius: 14px;
+  margin-bottom: 8px;
+  border: 1px solid #dfebe8;
+}
+.portion.focusUnit {
+  border-color: #008a73;
+}
+.portion button.unitName {
+  display: block;
+  text-align: left;
+  padding: 6px;
+  overflow-wrap: anywhere;
+}
+.portion button:has(svg) {
+  background: #ffede9;
+  color: #a63224;
+}
+.portion button.undoFlavor {
+  grid-column: 1/-1;
+  font-size: 13px;
+  color: #97513e;
+}
+.portionPanel button.another {
+  color: #006f60;
+  border: 1px dashed #067;
+}
+.flavorFoot {
+  border-top: 1px solid #deebe8;
+  justify-content: space-between;
+}
+.flavorFoot strong {
+  font-size: 20px;
+}
+.till .flavorFoot button.go {
+  position: static;
+  margin: 0;
+  width: auto;
+  min-width: 230px;
+  padding: 0 22px;
+}
+@media (max-width: 760px) {
+  .flavorBody {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 35%;
+  }
+  .flavorHead,
+  .flavorFoot,
+  .portionPanel {
+    padding: 10px;
+    gap: 6px;
+  }
+  .flavorGrid {
+    padding: 0 10px 10px;
+  }
+  .flavorGrid section > div {
+    grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+    gap: 5px;
+  }
+  .till .flavors section button {
+    font-size: 13px;
+    padding: 6px;
+  }
+  .flavorGrid i {
+    width: 12px;
+    height: 12px;
+  }
+  .portionPanel {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto 1fr;
+  }
+  .portionPanel .another {
+    grid-area: 1/2;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  .portionList {
+    grid-area: 2/1/3/3;
+    display: flex;
+    gap: 6px;
+  }
+  .portion {
+    min-width: 205px;
+    align-self: start;
+  }
+  .flavors small {
+    font-size: 11px;
+  }
+  .flavorFoot strong,
+  .till .flavorFoot button.go {
+    font-size: 15px;
+  }
+  .till .flavorFoot button.go {
+    min-width: 0;
+    padding: 0 12px;
+  }
+  .flavorHead h2 {
+    font-size: 18px;
+  }
+}

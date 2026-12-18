@@ -1,3 +1,4 @@
+import FlavorEditor from "./FlavorEditor";
 import MyTickets from "./MyTickets";
 import { catalog, adjust } from "../services/stock";
 import { start } from "../services/drawer";
@@ -14,7 +15,8 @@ import {
   CreditCard,
   Landmark,
 } from "lucide-react";
-import Hold from "./Hold";import React, { useEffect, useState } from "react";
+import Hold from "./Hold";
+import React, { useEffect, useState } from "react";
 import { db } from "../db";
 import { useAuth } from "../context/AuthContext";
 import { Search, Plus, Minus, Trash2, Check, ShoppingCart } from "lucide-react";
@@ -73,9 +75,7 @@ export default function CashierView({ tick, branchId }) {
       rules,
       branchId,
     );
-  const [choice, choose] = useState(null),
-    flavorBox = React.useRef(),
-    [chosen, select] = useState([]);
+  const [choice, choose] = useState(null);
   function add(p) {
     setUndo(null);
     if (
@@ -246,7 +246,18 @@ export default function CashierView({ tick, branchId }) {
               />
             </label>
           </div>
-          <Hold user={user} branch={branchId} cart={cart} replace={lines=>{setUndo(null);setCart(lines);setCash("");setPayment("Efectivo")}}/><div className="tabs">
+          <Hold
+            user={user}
+            branch={branchId}
+            cart={cart}
+            replace={(lines) => {
+              setUndo(null);
+              setCart(lines);
+              setCash("");
+              setPayment("Efectivo");
+            }}
+          />
+          <div className="tabs">
             {cats.map((c) => (
               <button
                 key={c}
@@ -321,8 +332,6 @@ export default function CashierView({ tick, branchId }) {
                     className="flavorBtn"
                     onClick={() => {
                       choose(x);
-                      select(x.flavor?.split(" · ") || []);
-                      flavorBox.current.showModal();
                     }}
                   >
                     {x.flavor ? "Editar sabor" : "Elegir sabor"}
@@ -402,65 +411,20 @@ export default function CashierView({ tick, branchId }) {
             />{" "}
           </div>
         </aside>
-        <dialog className="paybox flavors" ref={flavorBox}>
-          <div className="posRow">
-            <h2>{choice?.name}</h2>
-            <button onClick={() => flavorBox.current.close()}>
-              <X />
-            </button>
-          </div>
-          {choice &&
-            Object.entries(flavors(choice)).map(([group, opts]) => (
-              <section key={group}>
-                <h3>{group}</h3>
-                {opts.split(",").map((n) => {
-                  const label = group + " · " + n,
-                    val = group + " / " + n;
-                  return (
-                    <button
-                      key={label}
-                      aria-pressed={chosen.includes(val)}
-                      onClick={() =>
-                        select((c) =>
-                          c.includes(val)
-                            ? c.filter((v) => v !== val)
-                            : choice.category === "Helados"
-                              ? [...c, val]
-                              : [val],
-                        )
-                      }
-                    >
-                      {n}
-                    </button>
-                  );
-                })}
-              </section>
-            ))}
-          <button
-            className="go"
-            onClick={() => {
-              const flavor = chosen.join(" · ");
-              setCart((c) => {
-                const other = c.find(
-                  (i) =>
-                    i !== choice &&
-                    i.id === choice.id &&
-                    (i.flavor || "") === flavor,
-                );
-                return other
-                  ? c
-                      .filter((i) => i !== choice)
-                      .map((i) =>
-                        i === other ? { ...i, qty: i.qty + choice.qty } : i,
-                      )
-                  : c.map((i) => (i === choice ? { ...i, flavor } : i));
-              });
-              flavorBox.current.close();
+        {choice && (
+          <FlavorEditor
+            item={choice}
+            cart={cart}
+            rules={rules}
+            branchId={branchId}
+            close={() => choose(null)}
+            save={(next) => {
+              setUndo(cart);
+              setCart(next);
+              choose(null);
             }}
-          >
-            Guardar sabores
-          </button>
-        </dialog>
+          />
+        )}
         <dialog ref={dialog} className="paybox">
           <div className="posRow">
             <h2>Total {money(total)}</h2>
