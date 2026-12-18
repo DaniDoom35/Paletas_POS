@@ -1,0 +1,233 @@
+import React, { useState, useEffect } from "react";
+import { db } from "../db";
+import { adjust, catalog } from "../services/stock";
+import { folio } from "../services/drawer";
+const stamp = (d) =>
+  new Date(d).toLocaleString("es-MX", {
+    dateStyle: "medium",
+    timeStyle: "medium",
+    hourCycle: "h23",
+  });
+export default function Operations({ user, branch, branches }) {
+  const [items, I] = useState([]),
+    [events, L] = useState([]),
+    [msg, M] = useState(""),
+    [view, V] = useState("Inventario"),
+    [q, Q] = useState("");
+  async function load() {
+    I(await catalog(branch));
+    const data = await Promise.all(
+      ["sales", "shifts", "inventoryMovements", "auditLogs"].map((t) =>
+        db[t]
+          .where(t === "auditLogs" ? "createdAt" : "branchId")
+          [t === "auditLogs" ? "above" : "equals"](
+            t === "auditLogs" ? "" : branch,
+          )
+          .toArray(),
+      ),
+    );
+    const [sales, shifts, moves, logs] = data;
+    const users = new Map(
+      (await db.users.toArray()).map((x) => [x.id, x.name]),
+    );
+    const rows = [];
+    function add(date, actor, label, detail) {
+      rows.push({ date, actor: users.get(actor) || actor, label, detail });
+    }
+    for (const x of sales) {
+      add(
+        x.date,
+        x.userId,
+        "Venta #" + folio(x.id),
+        x.paymentMethod + " · $" + x.total,
+      );
+      for (const a of x.actions || [])
+        add(
+          a.date,
+          a.actor,
+          (a.kind === "cancel" ? "Cancelación" : "Cambio de pago") +
+            " #" +
+            folio(x.id),
+          a.before + " → " + a.after + " · " + a.reason,
+        );
+    }
+    for (const x of shifts) {
+      add(
+        x.startedAt,
+        x.userId,
+        "Apertura #" + folio(x.id),
+        "Fondo $" + x.openingCash,
+      );
+      for (const m of x.moves || [])
+        add(
+          m.date,
+          x.userId,
+          m.amount < 0 ? "Retiro" : "Entrada",
+          "$" + m.amount + " · " + m.reason,
+        );
+      if (x.endedAt)
+        add(
+          x.endedAt,
+          x.userId,
+          "Corte #" + folio(x.id),
+          "Contado $" + x.countedCash + " · Diferencia $" + x.difference,
+        );
+    }
+    for (const x of moves)
+      add(
+        x.createdAt,
+        x.userId,
+        x.name + " · " + x.before + " → " + x.stock,
+        x.reason +
+          (x.saleId ? " #" + folio(x.saleId) : "") +
+          (x.trackStock ? "" : " · Control desactivado"),
+      );
+    for (const x of logs.filter(
+      (x) => x.branchId === branch || (!x.branchId && user.role === "owner"),
+    ))
+      add(
+        x.createdAt,
+        x.actorId,
+        x.action,
+        x.afterData?.name || x.note || x.entityId || "",
+      );
+    L(rows.sort((a, b) => b.date.localeCompare(a.date)));
+  }
+  useEffect(() => {
+    load();
+  }, [branch, view]);
+  async function save(e) {
+    e.preventDefault();
+    const form = e.currentTarget,
+      f = new FormData(form);
+    const reason = f.get("reason").trim(),
+      type = f.get("type");
+    if (!reason) return M("Escribe el motivo");
+    try {
+      await db.transaction(
+        "rw",
+        db.products,
+        db.deviceConfig,
+        db.inventoryMovements,
+        () =>
+          adjust({
+            branch,
+            user,
+            id: f.get("id"),
+            delta:
+              type === "off"
+                ? 0
+                : Number(f.get("qty")) * (type === "out" ? -1 : 1),
+            reason,
+            enabled: type !== "off",
+          }),
+      );
+      form.reset();
+      M("Movimiento registrado");
+      load();
+    } catch (err) {
+      M(err.message);
+    }
+  }
+  return (
+    <div className="manager">
+      <section className="card ops">
+        <h2>
+          {branches.find((x) => x.id === branch)?.name} ·{" "}
+          {new Date().toLocaleDateString("es-MX", { dateStyle: "full" })}
+        </h2>
+        <div className="deskTools">
+          {["Inventario", "Bitácora"].map((n) => (
+            <button
+              key={n}
+              aria-pressed={n === view}
+              onClick={() => {
+                V(n);
+                Q("");
+              }}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+        {view === "Inventario" && (
+          <>
+            <p>
+              El primer movimiento activa el control de unidades en esta
+              sucursal. Los demás productos siguen disponibles sin conteo.
+            </p>
+            <form className="deskTools" onSubmit={save}>
+              <label>
+                Producto
+                <select required name="id">
+                  {items.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Movimiento
+                <select name="type">
+                  <option value="in">Entrada</option>
+                  <option value="out">Salida</option>
+                  <option value="off">Desactivar control</option>
+                </select>
+              </label>
+              <label>
+                Unidades
+                <input
+                  type="number"
+                  name="qty"
+                  required
+                  min="1"
+                  defaultValue="1"
+                />
+              </label>
+              <label>
+                Motivo
+                <input required name="reason" placeholder="Compra, merma…" />
+              </label>
+              <button>Registrar</button>
+            </form>
+            <p role="status">{msg}</p>
+          </>
+        )}
+        <input
+          type="search"
+          placeholder="Buscar producto, fecha o persona"
+          value={q}
+          onChange={(e) => Q(e.target.value)}
+        />
+        {view === "Inventario"
+          ? items
+              .filter((x) => x.name.toLowerCase().includes(q.toLowerCase()))
+              .map((x) => (
+                <div key={x.id} className="best">
+                  <b>{x.name}</b>
+                  <span>{x.category}</span>
+                  <strong>
+                    {x.trackStock ? x.stock + " uds." : "Sin control"}
+                  </strong>
+                </div>
+              ))
+          : events
+              .filter((x) =>
+                [stamp(x.date), x.actor, x.label, x.detail]
+                  .join(" ")
+                  .toLowerCase()
+                  .includes(q.toLowerCase()),
+              )
+              .map((x, i) => (
+                <div className="best" key={i}>
+                  <time>{stamp(x.date)}</time>
+                  <b>{x.actor}</b>
+                  <span>{x.label}</span>
+                  <span>{x.detail}</span>
+                </div>
+              ))}
+      </section>
+    </div>
+  );
+}

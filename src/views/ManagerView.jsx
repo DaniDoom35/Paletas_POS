@@ -1,2 +1,251 @@
-import React,{useEffect,useState}from'react';import{db}from'../db';import{supabase,supabaseReady}from'../services/sync';import{Download,TrendingUp,Package,Receipt,Wallet}from'lucide-react';
-const money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n);export default function ManagerView({tick}){const[rows,setRows]=useState([]),[items,setItems]=useState([]),[products,setProducts]=useState([]),[range,setRange]=useState('Hoy'),[remote,setRemote]=useState(false);useEffect(()=>{(async()=>{let s=await db.sales.toArray(),i=await db.saleItems.toArray();setProducts(await db.products.toArray());if(remote&&supabaseReady&&navigator.onLine){const{data}=await supabase.from('sales').select('*').order('date',{ascending:false}).limit(300);if(data)s=data}setRows(s);setItems(i)})()},[tick,remote]);const now=new Date(),filtered=rows.filter(x=>{const d=new Date(x.date);if(range==='Hoy')return d.toDateString()===now.toDateString();if(range==='7 días')return now-d<7*864e5;return true}),total=filtered.reduce((a,x)=>a+x.total,0),avg=filtered.length?total/filtered.length:0,counts=filtered.reduce((a,x)=>(a[x.paymentMethod]=(a[x.paymentMethod]||0)+x.total,a),{}),best=items.reduce((a,x)=>(a[x.name]=(a[x.name]||0)+x.qty,a),{});function csv(){const data='Fecha,Total,Método,Estado\n'+filtered.map(s=>`${s.date},${s.total},${s.paymentMethod},${s.syncStatus}`).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download='corte-paletas.csv';a.click()}return <div className="manager"><div className="managerHead"><div><h2>Resumen del negocio <span className="live">● ACTUALIZADO</span></h2><p>Tu operación, de un vistazo</p></div><div className="managerActions"><div className="range">{['Hoy','7 días','Todo'].map(x=><button className={range===x?'chosen':''} key={x} onClick={()=>setRange(x)}>{x}</button>)}</div><button className="export" onClick={csv}><Download size={15}/> Exportar CSV</button></div></div><div className="stats"><div className="stat"><span>Ventas del periodo</span><strong>{money(total)}</strong><small><TrendingUp size={14}/> {filtered.length} tickets</small></div><div className="stat"><span>Ticket promedio</span><strong>{money(avg)}</strong><small><Receipt size={14}/> por compra</small></div><div className="stat"><span>Ventas registradas</span><strong>{filtered.length}</strong><small><Wallet size={14}/> Locales y remotas</small></div><div className="stat"><span>Por sincronizar</span><strong>{rows.filter(x=>x.syncStatus!=='sincronizado').length}</strong><small><Package size={14}/> en cola</small></div></div><div className="managerGrid"><section className="card"><div className="cardHead"><div><h3>Ventas por método</h3><p>Distribución del periodo seleccionado</p></div></div>{['Efectivo','Tarjeta','Transferencia'].map(m=><div className="method" key={m}><span>{m}</span><b>{money(counts[m]||0)}</b><div className="bar"><i style={{width:`${total?Math.round((counts[m]||0)/total*100):0}%`}}/></div></div>)}<h3 className="subhead">Más vendidos</h3>{Object.entries(best).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,q])=><div className="best" key={n}><span>{n}</span><b>{q} uds.</b></div>)}</section><section className="card inventory"><div className="cardHead"><div><h3>Inventario</h3><p>Existencias disponibles en caja</p></div><span className="stockTag">{products.filter(x=>x.stock<=8).length} stock bajo</span></div><div className="table"><div className="tr th"><span>Producto</span><span>Categoría</span><span>Existencias</span></div>{products.map(p=><div className="tr" key={p.id}><span>{p.emoji} {p.name}</span><span>{p.category}</span><span className={p.stock<=8?'low':''}>{p.stock} {p.stock<=8?'· Reponer':''}</span></div>)}</div></section></div><section className="card salesTable"><div className="cardHead"><div><h3>Actividad reciente</h3><p>Estado de cada venta registrada</p></div><button className={remote?'remote activeRemote':'remote'} onClick={()=>setRemote(!remote)}>{remote?'● Supabase conectado':'Consultar remoto'}</button></div><div className="table"><div className="tr th"><span>Hora</span><span>Ticket</span><span>Pago</span><span>Total</span><span>Sincronización</span></div>{filtered.slice().reverse().slice(0,8).map(s=><div className="tr" key={s.id}><span>{new Date(s.date).toLocaleString('es-MX')}</span><span>#{s.id.slice(0,8)}</span><span>{s.paymentMethod}</span><span>{money(s.total)}</span><span className="status">● {s.syncStatus||'remoto'}</span></div>)}</div></section></div>}
+import Tickets from "./Tickets";
+import React, { useEffect, useState } from "react";
+import { useAuth } from "../context/AuthContext";
+import { loadSales } from "../services/loadSales";
+import { db } from "../db";
+import { Download } from "lucide-react";
+const money = (n) =>
+  n.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
+const day = (d) => new Date(d).toLocaleDateString("sv-SE");
+export default function ManagerView({ tick, navigate }) {
+  const { user } = useAuth(),
+    owner = user.role === "owner";
+  const [branch, B] = useState(owner ? "" : user.branchId),
+    [date, D] = useState(day(Date.now())),
+    [status, S] = useState("Local"),
+    [sales, set] = useState([]),
+    [branches, L] = useState([]),
+    [checks, C] = useState([]),
+    [refresh, R] = useState(0);
+  useEffect(() => {
+    let live = true;
+    loadSales(
+      (r) =>
+        live && set(r.filter((s) => owner || s.branchId === user.branchId)),
+      (s) => live && S(s),
+    );
+    db.branches.toArray().then(L);
+    db.auditLogs
+      .toArray()
+      .then((r) => C(r.filter((x) => x.action === "cash.check")));
+    return () => {
+      live = false;
+    };
+  }, [tick, refresh]);
+  const rows = sales.filter(
+    (x) => day(x.date) === date && (!branch || branch === x.branchId),
+  );
+  const valid = rows.filter((x) => !x.cancelled);
+  const sum = (xs) => xs.reduce((a, x) => a + x.total, 0);
+  const total = sum(valid),
+    cash = sum(valid.filter((x) => x.paymentMethod === "Efectivo"));
+  const best = new Map();
+  for (const x of valid)
+    for (const i of x.items) best.set(i.name, (best.get(i.name) || 0) + i.qty);
+  const names = new Map([
+    ...branches.map((b) => [b.id, b.name]),
+    ...sales.filter((x) => x.branchName).map((x) => [x.branchId, x.branchName]),
+  ]);
+  const previous = checks
+    .filter((x) => x.branchId === branch && x.date === date)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  async function reconcile(e) {
+    e.preventDefault();
+    if (!branch || !date) return;
+    const f = new FormData(e.currentTarget),
+      opening = Number(f.get("opening")),
+      counted = Number(f.get("counted")),
+      withdrawals = Number(f.get("withdrawals"));
+    const expected = opening + cash - withdrawals;
+    await db.auditLogs.add({
+      id: crypto.randomUUID(),
+      action: "cash.check",
+      actorId: user.id,
+      actor: user.name,
+      branchId: branch,
+      date,
+      createdAt: new Date().toISOString(),
+      opening,
+      cash,
+      withdrawals,
+      counted,
+      expected,
+      note: f.get("note"),
+    });
+    R((x) => x + 1);
+  }
+  function csv() {
+    const content = [
+      "Fecha,Folio,Total,Pago,Estado",
+      ...rows.map((x) =>
+        [
+          x.date,
+          x.id,
+          x.total,
+          x.paymentMethod,
+          x.cancelled ? "Cancelado" : "Vigente",
+        ].join(","),
+      ),
+    ].join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([content], { type: "text/csv" }));
+    a.download = "ventas-" + date + ".csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  return (
+    <div className="manager desk">
+      <section className="card">
+        <h2>Administración de tienda</h2>
+        <div className="deskTools">
+          <button
+            onClick={() =>
+              document.querySelector('[title="Corte de caja"]').click()
+            }
+          >
+            Hacer corte de caja
+          </button>
+          <button onClick={() => navigate("inventory")}>
+            Inventario y bitácora
+          </button>
+          <button onClick={() => navigate("users")}>Alta de usuarios</button>
+        </div>
+        <p>
+          {status} ·{" "}
+          {owner ? "Dueño" : "Gerente de " + (names.get(branch) || branch)}
+        </p>
+        <div className="deskTools">
+          {owner && (
+            <select value={branch} onChange={(e) => B(e.target.value)}>
+              <option value="">Todas las sucursales</option>
+              {[...names].map(([id, n]) => (
+                <option key={id} value={id}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          )}
+          <input type="date" value={date} onChange={(e) => D(e.target.value)} />
+          <button onClick={() => D(day(Date.now()))}>Hoy</button>
+          <button onClick={() => R((x) => x + 1)}>Actualizar</button>
+          <button onClick={csv}>
+            <Download size={16} /> CSV
+          </button>
+        </div>
+        <div className="deskTools">
+          <button onClick={() => navigate("reports")}>
+            Tickets y ventas por cajero
+          </button>
+          {owner && (
+            <button onClick={() => navigate("catalog")}>
+              Productos, promociones y personal
+            </button>
+          )}
+        </div>
+      </section>
+      <div className="stats">
+        {[
+          ["Ventas netas", money(total)],
+          ["Tickets cobrados", valid.length],
+          ["Ticket promedio", money(total / (valid.length || 1))],
+          ["Cancelados", rows.length - valid.length],
+        ].map(([k, v]) => (
+          <div className="stat" key={k}>
+            <span>{k}</span>
+            <strong>{v}</strong>
+          </div>
+        ))}
+      </div>
+      <div className="managerGrid">
+        <section className="card">
+          <h3>Ventas por método</h3>
+          {["Efectivo", "Tarjeta", "Transferencia"].map((m) => {
+            const amount = sum(valid.filter((x) => x.paymentMethod === m));
+            return (
+              <div className="method" key={m}>
+                <span>{m}</span>
+                <b>{money(amount)}</b>
+                <div className="bar">
+                  <i
+                    style={{
+                      width: (total ? (100 * amount) / total : 0) + "%",
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+          <h3>Más vendidos</h3>
+          {!best.size && <p>Sin ventas vigentes</p>}
+          {[...best]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 6)
+            .map(([n, q]) => (
+              <div className="best" key={n}>
+                {n}
+                <b>{q} uds.</b>
+              </div>
+            ))}
+        </section>
+        <section className="card">
+          <h3>Arqueo diario de efectivo</h3>
+          {!branch ? (
+            <p>Elige una sucursal para contar el efectivo.</p>
+          ) : (
+            <>
+              <p>
+                Ventas en efectivo {money(cash)} · Registro local de esta caja.
+                Incluye todas las ventas disponibles de la sucursal para el día
+                elegido.
+              </p>
+              <form
+                className="deskTools"
+                key={branch + date}
+                onSubmit={reconcile}
+              >
+                {[
+                  ["opening", "Fondo inicial"],
+                  ["withdrawals", "Retiros y gastos"],
+                  ["counted", "Efectivo contado"],
+                ].map(([key, label]) => (
+                  <label key={key}>
+                    {label}
+                    <input
+                      name={key}
+                      type="number"
+                      required
+                      min="0"
+                      step=".01"
+                      defaultValue={key === "counted" ? "" : 0}
+                    />
+                  </label>
+                ))}
+                <input name="note" placeholder="Observaciones" />
+                <button disabled={!date}>Guardar arqueo</button>
+              </form>
+              {previous.map((x) => (
+                <details key={x.id}>
+                  <summary>
+                    {x.actor} ·{" "}
+                    {new Date(x.createdAt).toLocaleTimeString("es-MX")} ·
+                    Diferencia {money(x.counted - x.expected)}
+                  </summary>
+                  Fondo {money(x.opening)} + ventas {money(x.cash)} − retiros{" "}
+                  {money(x.withdrawals)} = esperado {money(x.expected)} ·
+                  Contado {money(x.counted)} · {x.note}
+                </details>
+              ))}
+            </>
+          )}
+        </section>
+      </div>
+      <section className="card">
+        <h3>Actividad del día</h3>
+        <Tickets
+          sales={rows.sort((a, b) => b.date.localeCompare(a.date))}
+          stores={names}
+        />
+      </section>
+    </div>
+  );
+}

@@ -1,3 +1,271 @@
-import React,{useEffect,useState}from'react';import{ShoppingBag,LayoutDashboard,Wifi,WifiOff,RefreshCw,IceCream,Shield,Package,BarChart3,LogOut,LockKeyhole}from'lucide-react';import CashierView from'./views/CashierView';import ManagerView from'./views/ManagerView';import AdminCatalogView from'./views/AdminCatalogView';import ReportsView from'./views/ReportsView';import{syncPending,supabaseReady}from'./services/sync';import{useAuth}from'./context/AuthContext';import{db}from'./db';
-export default function App(){const{user,login,logout,error}=useAuth(),[view,setView]=useState('cashier'),[pin,setPin]=useState(''),[online,setOnline]=useState(navigator.onLine),[tick,setTick]=useState(0),[syncing,setSyncing]=useState(false),[branches,setBranches]=useState([]),[activeBranch,setActiveBranch]=useState(localStorage.getItem("activeBranchId")||"branch-centro");useEffect(()=>{db.branches.toArray().then(setBranches)},[view]);useEffect(()=>{const on=()=>{setOnline(navigator.onLine);setTick(x=>x+1)};window.addEventListener('online',on);window.addEventListener('offline',on);return()=>{window.removeEventListener('online',on);window.removeEventListener('offline',on)}},[]);async function sync(){setSyncing(true);await syncPending();setSyncing(false);setTick(x=>x+1)}useEffect(()=>{if(online)sync()},[online]);if(!user)return <div className="login"><form onSubmit={async e=>{e.preventDefault();if(await login(pin))setPin('')}}><img src="/logo-michoacana.jpeg"/><h1>Acceso al punto de venta</h1><p>Ingresa tu PIN de turno</p><input autoFocus inputMode="numeric" maxLength="6" placeholder="••••" value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,''))}/><button className="charge">Entrar</button>{error&&<small>{error}</small>}<p className="demo">Demo local · Ana 1234 · Encargado 2345 · Dueño 9999</p></form></div>;const owner=user.role==='owner',manager=owner||user.role==='branch_manager';const title={cashier:'Punto de venta',manager:'Panel de manager',catalog:'Catálogo y promociones',reports:'Reportes y cortes'}[view];return <div className="app"><aside className="rail"><div className="brand"><IceCream size={22}/></div><button className={view==='cashier'?'nav active':'nav'} onClick={()=>setView('cashier')} title="Caja"><ShoppingBag/></button>{manager&&<><button className={view==='manager'?'nav active':'nav'} onClick={()=>setView('manager')} title="Manager"><LayoutDashboard/></button><button className={view==='catalog'?'nav active':'nav'} onClick={()=>setView('catalog')} title="Catálogo"><Package/></button><button className={view==='reports'?'nav active':'nav'} onClick={()=>setView('reports')} title="Reportes"><BarChart3/></button></>}<div className="railbottom"><button className="nav" title="Cambiar usuario" onClick={logout}><LogOut/></button></div></aside><main className="main"><header><div className="heading"><img className="logo" src="/logo-michoacana.jpeg"/><div><div className="eyebrow">NATURAL PRIME · {user.branchId||'TODAS LAS SUCURSALES'}</div><h1>{title}</h1></div></div><div className="headerRight"><span className={online?'connection':'connection offline'}>{online?<Wifi size={15}/>:<WifiOff size={15}/>} {online?'En línea':'Modo sin conexión'}</span><span className="branchBadge">{owner?"Todas las sucursales":(branches.find(b=>b.id===user.branchId)?.name||branches.find(b=>b.id===activeBranch)?.name||"Sucursal sin asignar")}</span><button className="syncBtn" onClick={sync} disabled={syncing||!supabaseReady}>{syncing?<RefreshCw className="spin" size={16}/>:<RefreshCw size={16}/>} Sincronizar</button><span className="userPill"><Shield size={14}/><span>{user.name}<small>{user.role}</small></span></span><button className="logoutButton" onClick={logout}><LogOut size={17}/> Cerrar sesión</button></div></header>{view==='cashier'?<CashierView tick={tick} branchId={owner?activeBranch:(user.branchId||activeBranch)}/>:view==='manager'?<ManagerView tick={tick}/>:view==='catalog'?<AdminCatalogView/>:<ReportsView/>}</main></div>}
-
+import Operations from "./views/Operations";
+import { Users, Boxes } from "lucide-react";
+import Drawer from "./views/Drawer";
+import React, { useEffect, useState } from "react";
+import {
+  ShoppingBag,
+  LayoutDashboard,
+  Wifi,
+  WifiOff,
+  RefreshCw,
+  IceCream,
+  Shield,
+  Package,
+  BarChart3,
+  LogOut,
+  LockKeyhole,
+} from "lucide-react";
+import CashierView from "./views/CashierView";
+import ManagerView from "./views/ManagerView";
+import AdminCatalogView from "./views/AdminCatalogView";
+import ReportsView from "./views/ReportsView";
+import { syncPending, supabaseReady } from "./services/sync";
+import { useAuth } from "./context/AuthContext";
+import { db } from "./db";
+export default function App() {
+  const { user, login, logout, error } = useAuth(),
+    [view, setView] = useState("cashier"),
+    [pin, setPin] = useState(""),
+    [online, setOnline] = useState(navigator.onLine),
+    [tick, setTick] = useState(0),
+    [syncing, setSyncing] = useState(false),
+    [branches, setBranches] = useState([]),
+    [activeBranch, setActiveBranch] = useState(
+      localStorage.getItem("activeBranchId") || "branch-centro",
+    );
+  useEffect(() => {
+    db.branches.toArray().then(setBranches);
+  }, [view]);
+  useEffect(() => {
+    const on = () => {
+      setOnline(navigator.onLine);
+      setTick((x) => x + 1);
+    };
+    window.addEventListener("online", on);
+    window.addEventListener("offline", on);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", on);
+    };
+  }, []);
+  async function sync() {
+    setSyncing(true);
+    await syncPending();
+    setSyncing(false);
+    setTick((x) => x + 1);
+  }
+  useEffect(() => {
+    if (online) sync();
+  }, [online]);
+  if (!user)
+    return (
+      <div className="login">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (await login(pin)) setPin("");
+          }}
+        >
+          <img src="/logo-michoacana.jpeg" />
+          <h1>Acceso al punto de venta</h1>
+          <p>Ingresa tu PIN de turno</p>
+          <input
+            autoFocus
+            inputMode="numeric"
+            maxLength="6"
+            placeholder="••••"
+            value={pin}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+          />
+          <button className="charge">Entrar</button>
+          {error && <small>{error}</small>}
+        </form>
+      </div>
+    );
+  const owner = user.role === "owner",
+    manager = owner || user.role === "branch_manager";
+  const title = {
+    cashier: "Punto de venta",
+    manager: "Administración",
+    inventory: "Inventario y bitácora",
+    users: "Usuarios y sucursales",
+    catalog: "Catálogo y promociones",
+    reports: "Reportes y cortes",
+  }[view];
+  return (
+    <div className="app">
+      <aside className="rail">
+        <div className="brand">
+          <img src="/logo-michoacana.jpeg" alt="La Michoacana" />
+        </div>
+        <button
+          className={!manager || view === "cashier" ? "nav active" : "nav"}
+          onClick={() => setView("cashier")}
+          title="Caja"
+        >
+          <ShoppingBag />
+          <small>Caja</small>
+        </button>
+        <Drawer
+          user={user}
+          branchId={owner ? activeBranch : user.branchId || activeBranch}
+        />
+        {manager && (
+          <>
+            <button
+              className={view === "manager" ? "nav active" : "nav"}
+              onClick={() => setView("manager")}
+              title="Administración"
+            >
+              <LayoutDashboard />
+              <small>Tienda</small>
+            </button>
+            <button
+              className={view === "inventory" ? "nav active" : "nav"}
+              title="Inventario"
+              onClick={() => setView("inventory")}
+            >
+              <Boxes />
+              <small>Inventario</small>
+            </button>
+            <button
+              className={view === "users" ? "nav active" : "nav"}
+              title="Usuarios"
+              onClick={() => setView("users")}
+            >
+              <Users />
+              <small>Usuarios</small>
+            </button>
+            {owner && (
+              <button
+                className={view === "catalog" && owner ? "nav active" : "nav"}
+                onClick={() => setView("catalog")}
+                title="Catálogo"
+              >
+                <Package />
+                <small>Catálogo</small>
+              </button>
+            )}
+            <button
+              className={view === "reports" ? "nav active" : "nav"}
+              onClick={() => setView("reports")}
+              title="Reportes"
+            >
+              <BarChart3 />
+              <small>Reportes</small>
+            </button>
+          </>
+        )}
+        <div className="railbottom">
+          <button
+            className="nav"
+            title="Cambiar usuario"
+            onClick={() => {
+              setView("cashier");
+              logout();
+            }}
+          >
+            <LogOut />
+          </button>
+        </div>
+      </aside>
+      <main className="main">
+        <header>
+          <div className="heading">
+            <img className="logo" src="/logo-michoacana.jpeg" />
+            <div>
+              <div className="eyebrow">LA MICHOACANA · NATURAL PRIME</div>
+              <h1>{title}</h1>
+              <small className="today">
+                {new Date().toLocaleDateString("es-MX", { dateStyle: "full" })}
+              </small>
+            </div>
+          </div>
+          <div className="headerRight">
+            <span className={online ? "connection" : "connection offline"}>
+              {online ? <Wifi size={15} /> : <WifiOff size={15} />}{" "}
+              {online ? "En línea" : "Modo sin conexión"}
+            </span>
+            {owner && view === "inventory" ? (
+              <select
+                className="branchBadge"
+                value={activeBranch}
+                onChange={(e) => {
+                  setActiveBranch(e.target.value);
+                  localStorage.activeBranchId = e.target.value;
+                }}
+              >
+                {branches
+                  .filter((x) => x.active !== false)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+              </select>
+            ) : (
+              <span className="branchBadge">
+                {owner && view !== "cashier"
+                  ? "Todas las sucursales"
+                  : branches.find((b) => b.id === user.branchId)?.name ||
+                    branches.find((b) => b.id === activeBranch)?.name ||
+                    "Sucursal sin asignar"}
+              </span>
+            )}
+            <button
+              className="syncBtn"
+              onClick={sync}
+              disabled={syncing || !supabaseReady}
+            >
+              {syncing ? (
+                <RefreshCw className="spin" size={16} />
+              ) : (
+                <RefreshCw size={16} />
+              )}{" "}
+              Sincronizar
+            </button>
+            <span className="userPill">
+              <Shield size={14} />
+              <span>
+                {user.name}
+                <small>
+                  {owner ? "Dueño" : manager ? "Gerente" : "Vendedor"}
+                </small>
+              </span>
+            </span>
+            <button
+              className="logoutButton"
+              onClick={() => {
+                setView("cashier");
+                logout();
+              }}
+            >
+              <LogOut size={17} /> Cerrar sesión
+            </button>
+          </div>
+        </header>
+        {!manager || view === "cashier" ? (
+          <CashierView
+            tick={tick}
+            branchId={owner ? activeBranch : user.branchId || activeBranch}
+          />
+        ) : view === "manager" ? (
+          <ManagerView tick={tick} navigate={setView} />
+        ) : view === "inventory" ? (
+          <Operations
+            key={owner ? activeBranch : user.branchId}
+            user={user}
+            branches={branches}
+            branch={owner ? activeBranch : user.branchId}
+          />
+        ) : view === "users" ? (
+          <AdminCatalogView key="users" staff />
+        ) : view === "catalog" && owner ? (
+          <AdminCatalogView />
+        ) : (
+          <ReportsView tick={tick} />
+        )}
+      </main>
+    </div>
+  );
+}

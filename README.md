@@ -17,3 +17,16 @@ Para instalar PWA y validar el service worker, ejecuta `npm run build` y `npm ru
 Crea una tabla `sales` con `id uuid primary key`, `date timestamptz`, `total numeric`, `paymentMethod text`, `syncStatus text`, `itemsCount integer`, `syncedAt timestamptz`, y `items jsonb`. Habilita RLS y configura políticas adecuadas antes de conectar clientes. Mantén la llave anon en el cliente y nunca expongas la service role. El Manager puede consultar la tabla `sales`; para inventario remoto multi-dispositivo, añade tabla/proceso de sincronización de productos separado.
 
 Sin variables de entorno, Supabase no se inicializa y la app permanece totalmente local. Los datos de ejemplo se insertan solo al inicializar una base vacía.
+
+## Operación por sucursal
+
+- En Usuarios, el dueño elige sucursal y perfil. El gerente registra cajeros de su sucursal. Usa PIN distintos.
+- En Inventario, la primera entrada activa el control de unidades para ese producto en esa sucursal. Bitácora reúne operaciones, cambios, movimientos y cierres de este dispositivo.
+- En Caja, agrega el producto y elige el sabor en la línea del ticket. Usa líneas distintas para sabores diferentes.
+- En Corte de caja, registra el fondo antes de vender. La primera venta sin apertura inicia el turno con fondo cero. Registra entradas o retiros con motivo. Al cerrar, cuenta el efectivo y confirma. Los cortes cerrados son fotografías del turno. Las correcciones posteriores quedan en la bitácora.
+- Preparar correo abre un borrador en el cliente de correo del equipo. El dueño puede guardar el destinatario en este navegador. El sistema no confirma la entrega.
+- Para Supabase aplica supabase/tickets.sql después del esquema base. Usuarios, movimientos de inventario, perfiles y cierres requieren almacenamiento local. La sincronización de ventas no consolida el inventario entre dispositivos. Restringe las políticas de acceso y sustituye las cuentas de prueba antes de producción.
+
+## Verificación
+
+Ejecuta npm ci, npm run build y node --test audit.test.js. Con npm run preview en el puerto 4173 y Edge instalado, ejecuta node check.mjs para probar la interfaz en una sesión aislada.

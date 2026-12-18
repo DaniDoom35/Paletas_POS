@@ -1,0 +1,619 @@
+@media screen {
+  body {
+    min-width: 0;
+    background: #fff8f6;
+  }
+  button {
+    touch-action: manipulation;
+  }
+  .login img,
+  .logo {
+    animation: twirl 0.68s ease-out;
+  }
+  @keyframes twirl {
+    0% {
+      transform: scale(0.3) rotate(-55deg);
+      opacity: 0;
+    }
+    60% {
+      transform: scale(1.14) rotate(9deg);
+    }
+    85% {
+      transform: scale(0.96) rotate(-4deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .login img,
+    .logo {
+      animation: none;
+    }
+  }
+  .app:has(.till) {
+    height: 100dvh;
+    min-height: 0;
+    color: #392139;
+    background: #fff8f6;
+  }
+  .app:has(.till) .rail {
+    width: 66px;
+    background: #351935;
+    overflow: auto;
+    gap: 12px;
+    padding: 14px 0;
+  }
+  .app:has(.till) .nav.active,
+  .app:has(.till) .brand {
+    background: #e41964;
+    color: white;
+  }
+  .main:has(.till) {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 100%;
+    padding: 0 18px 14px;
+    margin: 0 auto;
+  }
+  .main:has(.till) header {
+    margin: 0;
+    min-height: 76px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .main:has(.till) h1 {
+    font-size: 21px;
+  }
+  .main:has(.till) .eyebrow {
+    color: #bb1052;
+  }
+  .main:has(.till) .logo {
+    width: 52px;
+    height: 52px;
+  }
+  .main:has(.till) header button {
+    min-height: 44px;
+  }
+  .till {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 31%, 445px);
+    gap: 18px;
+    font:
+      16px/1.3 system-ui,
+      sans-serif;
+    --pink: #d80e59;
+  }
+  .till button,
+  .dealForm :is(select, input, button) {
+    min-width: 0;
+    min-height: 44px;
+    border: 0;
+    border-radius: 13px;
+    background: white;
+    padding: 0 14px;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: transform 0.12s;
+  }
+  .till button:disabled {
+    opacity: 0.47;
+    cursor: default;
+  }
+  .till button:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .till button[aria-pressed="true"],
+  .till .go {
+    background: var(--pink);
+    color: white;
+  }
+  .shelf,
+  .lines,
+  .bill {
+    overflow: auto;
+    min-width: 0;
+    min-height: 0;
+  }
+  .shelf {
+    padding: 3px 4px;
+  }
+  .till .posRow,
+  .step,
+  .tabs,
+  .saving,
+  .dealForm {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .till .posRow {
+    justify-content: space-between;
+  }
+  .till h2 {
+    font: 800 23px/1.2 system-ui;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+  .shelf label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 15px;
+    background: white;
+    padding: 0 12px;
+    width: min(62%, 320px);
+    border: 1px solid #efdee7;
+  }
+  .shelf input {
+    background: none;
+    height: 44px;
+    width: 100%;
+    min-width: 0;
+    font: inherit;
+    outline: none;
+    border: 0;
+  }
+  .tabs {
+    margin: 13px 0;
+    flex-wrap: wrap;
+  }
+  .tabs button,
+  .paybox button {
+    box-shadow: 0 0 0 1px #eadde4;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 12px;
+    padding-bottom: 8px;
+  }
+  .till .tile {
+    flex-direction: column;
+    align-items: flex-start;
+    position: relative;
+    gap: 3px;
+    padding: 9px 14px 13px;
+    text-align: left;
+    border-radius: 20px;
+    box-shadow: inset 0 -3px #57112c0a;
+  }
+  .tile svg:not(.lucide) {
+    width: 100%;
+    height: clamp(76px, 12vh, 120px);
+    margin: auto;
+  }
+  .tile i {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    display: grid;
+    place-items: center;
+    background: #ffffffdc;
+    color: var(--pink);
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    font-style: normal;
+  }
+  .tile strong {
+    font-size: 19px;
+  }
+  .basket {
+    background: white;
+    border: 1px solid #efdce6;
+    border-radius: 22px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    box-shadow: 0 7px 20px #76304c09;
+    padding: 12px 16px 0;
+  }
+  .basket > .posRow,
+  .entry {
+    border-bottom: 1px dashed #e3d6df;
+    padding-bottom: 10px;
+  }
+  .basket > .posRow button,
+  .step button:last-child {
+    color: #be1744;
+    background: #ffedf2;
+  }
+  .lines {
+    flex: 1;
+    min-height: 90px;
+  }
+  .blank {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    height: 100%;
+    gap: 8px;
+    font-size: 14px;
+    color: #826e80;
+  }
+  .blank b {
+    font-size: 19px;
+    color: #42263f;
+  }
+  .entry {
+    padding: 12px 0;
+  }
+  .step {
+    margin-top: 8px;
+  }
+  .step b {
+    min-width: 24px;
+    text-align: center;
+  }
+  .step button {
+    background: #f4eff7;
+    padding: 0 11px;
+  }
+  .step button:last-child {
+    margin-left: auto;
+  }
+  .till .undo,
+  .saving {
+    color: #07604d;
+    background: #def8ed;
+    padding: 10px;
+    border-radius: 12px;
+    margin: 5px 0;
+    font-weight: 700;
+  }
+  .bill {
+    padding: 10px 0 4px;
+    max-height: 45%;
+  }
+  .till .go {
+    font-size: 19px;
+    width: 100%;
+    min-height: 58px;
+    border-radius: 16px;
+  }
+  .basket .go b {
+    margin-left: auto;
+  }
+  .till .copy {
+    margin: auto;
+    font-size: 14px;
+  }
+  .paybox {
+    width: min(500px, 96vw);
+    max-width: 96vw;
+    max-height: 96dvh;
+    border: 0;
+    border-radius: 24px;
+    margin: auto;
+    padding: 20px;
+    color: #351935;
+  }
+  .paybox::backdrop {
+    background: #2e112f88;
+    backdrop-filter: blur(4px);
+  }
+  .methods,
+  .amounts,
+  .notes,
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    margin: 14px 0;
+  }
+  .methods button {
+    flex-direction: column;
+    min-height: 70px;
+  }
+  .amounts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .amounts div {
+    background: #f6f0f6;
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .amounts b {
+    display: block;
+    font-size: 23px;
+    overflow-wrap: anywhere;
+  }
+  .amounts div + div {
+    background: #d7faee;
+  }
+  .notes {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .notes button {
+    padding: 0;
+    background: #ffe3ad;
+    font-size: 14px;
+  }
+  .notes button:last-child {
+    background: #351935;
+    color: white;
+  }
+  .pad button {
+    font-size: 21px;
+    background: #fcf7fa;
+  }
+  .dealForm {
+    flex-wrap: wrap;
+    align-items: end;
+    margin: 20px 0;
+  }
+  .dealForm :is(select, input) {
+    border: 1px solid #ddd;
+    width: 155px;
+  }
+  .dealForm button {
+    background: #d80e59;
+    color: white;
+  }
+  @media (max-width: 1100px) {
+    .main:has(.till) :is(.connection, .branchBadge, .eyebrow) {
+      display: none;
+    }
+    .tiles {
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    }
+    .till {
+      gap: 10px;
+    }
+    .main:has(.till) {
+      padding: 0 10px 10px;
+    }
+  }
+  @media (max-width: 900px) {
+    .app:has(.till) {
+      flex-direction: column;
+    }
+    .app:has(.till) .rail {
+      width: 100%;
+      height: 56px;
+      flex: none;
+      flex-direction: row;
+      padding: 4px 10px;
+    }
+    .app:has(.till) .rail > div:last-child {
+      display: none;
+    }
+    .main:has(.till) {
+      height: auto;
+      min-height: 0;
+      width: 100%;
+    }
+    .tabs button {
+      padding: 0 9px;
+      font-size: 14px;
+    }
+    .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .main:has(.till) .userPill {
+      display: none;
+    }
+  }
+  @media (max-width: 680px) {
+    .main:has(.till) h1,
+    .main:has(.till) .heading div {
+      display: none;
+    }
+    .till {
+      grid-template-columns: 100%;
+      grid-template-rows: 1fr minmax(235px, 42%);
+    }
+    .basket {
+      padding: 5px 10px;
+    }
+    .basket > .posRow,
+    .bill {
+      padding: 0;
+    }
+    .till .go {
+      min-height: 46px;
+    }
+    .tiles {
+      gap: 6px;
+    }
+    .till .tile {
+      font-size: 14px;
+    }
+    .tabs {
+      flex-wrap: nowrap;
+      overflow: auto;
+      margin: 6px 0;
+    }
+    .main:has(.till) header {
+      min-height: 56px;
+    }
+    .notes {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .methods button {
+      font-size: 12px;
+      padding: 0;
+    }
+    .paybox {
+      padding: 12px;
+    }
+    .lines {
+      min-height: 55px;
+    }
+    .basket .undo {
+      min-height: 36px;
+      margin: 0;
+    }
+    .bill {
+      flex-shrink: 0;
+    }
+  }
+}
+@media print {
+  .till {
+    display: none !important;
+  }
+}
+@media screen {
+  .rail .nav {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 60px;
+    padding: 6px 0;
+    min-height: 46px;
+  }
+  .rail .nav small {
+    font: 600 11px system-ui;
+  }
+  .till .posRow {
+    height: auto;
+    min-height: 24px;
+    flex-shrink: 0;
+  }
+  .ticketTools,
+  .deskTools,
+  .findSale {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 8px 0;
+  }
+  .ticketTools {
+    flex-wrap: nowrap;
+    margin: 4px 0;
+  }
+  .ticketTools button {
+    font-size: 13px;
+    padding: 0 6px;
+    background: #f6eff6;
+    flex: auto;
+  }
+  .lookup details,
+  .desk details {
+    padding: 12px 0;
+    border-bottom: 1px solid #eadfe4;
+    overflow-wrap: anywhere;
+  }
+  .lookup summary,
+  .desk summary {
+    cursor: pointer;
+    padding: 6px 0;
+    font-weight: 600;
+  }
+  .lookup small {
+    display: block;
+    font-size: 13px;
+  }
+  .lookup p,
+  .desk p {
+    white-space: pre-line;
+    margin: 9px 0;
+    color: #685367;
+  }
+  .findSale input,
+  .deskTools :is(button, input, select) {
+    padding: 10px;
+    border: 1px solid #e7d7e2;
+    border-radius: 12px;
+    min-height: 44px;
+    max-width: 100%;
+    min-width: 0;
+    background: white;
+  }
+  .deskTools label {
+    display: grid;
+    font-size: 14px;
+    gap: 5px;
+  }
+  .deskTools button {
+    background: #bd1456;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .deskTools {
+    align-items: end;
+  }
+  .desk .managerGrid {
+    grid-template-columns: 1fr 1.4fr;
+  }
+  .main:has(.manager) {
+    min-width: 0;
+    margin-top: 0;
+  }
+  .main:has(.manager) :is(header, .headerRight, .filters, .adminTabs) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  @media (max-width: 1000px) {
+    .manager .stats {
+      grid-template-columns: 1fr 1fr;
+    }
+    .manager .managerGrid {
+      grid-template-columns: 1fr;
+    }
+    .main:has(.manager) :is(.connection, .branchBadge, .userPill) {
+      display: none;
+    }
+  }
+  @media (max-width: 680px) {
+    .app:has(.manager) {
+      flex-direction: column;
+    }
+    .app:has(.manager) .rail {
+      flex-direction: row;
+      gap: 4px;
+      width: 100%;
+      padding: 4px;
+    }
+    .main:has(.manager) {
+      width: 100%;
+      padding: 10px;
+    }
+    .manager .stats {
+      grid-template-columns: 1fr;
+    }
+    .manager .card {
+      overflow: auto;
+    }
+    .basket {
+      overflow: auto;
+    }
+    .basket .bill {
+      max-height: none;
+    }
+    .basket .lines {
+      min-height: 90px;
+    }
+    .till {
+      grid-template-rows: 1fr minmax(263px, 44%);
+    }
+  }
+}
+
+@media screen {
+.till .shelf {padding-top:13px}
+.till :is(.shelf,.basket) > .posRow {min-height:46px;display:flex;align-items:center;justify-content:space-between;padding:0;margin:0 0 12px;border:0;background:transparent}
+.till .shelf > .posRow label {height:46px;box-sizing:border-box}
+.till .basket > .posRow button {height:46px;padding:0 18px}
+.till .basket > .posRow button:disabled {opacity:1;color:#92536b}
+.till .lines {border-top:1px solid #efdee7}
+.till .shelf .tabs {margin-top:0}
+}

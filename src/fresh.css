@@ -1,0 +1,444 @@
+@media screen {
+  body,
+  .app:has(.till),
+  .login {
+    background: #f3f6f6;
+    color: #183335;
+  }
+  .app .rail,
+  .app:has(.till) .rail {
+    background: #142e32;
+  }
+  .app .brand,
+  .app:has(.till) .brand {
+    background: white;
+    border-radius: 14px;
+    padding: 3px;
+    width: 48px;
+    height: 48px;
+  }
+  .brand img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 12px;
+  }
+  .rail .nav.active,
+  .app:has(.till) .nav.active,
+  .reportNav button[aria-pressed="true"],
+  .salesPanel .saleTabs button[aria-pressed="true"],
+  .saleDialog button.pinkBtn,
+  .manager .export,
+  .deskTools button,
+  .login .charge {
+    background: #007666;
+    color: white;
+  }
+  .till {
+    --pink: #007666;
+    color: #193739;
+  }
+  .till .tile {
+    background: white !important;
+    box-shadow: 0 2px 5px #1839390a;
+    border: 1px solid #dfe8e5;
+    min-height: 135px;
+    padding: 14px;
+    align-items: start;
+    gap: 6px;
+  }
+  .tile .foodIcon {
+    display: grid;
+    place-items: center;
+    color: #067669;
+    background: #dbf5ec;
+    border-radius: 14px;
+    width: 54px;
+    height: 50px;
+    margin-bottom: auto;
+  }
+  .tile:nth-child(3n + 2) .foodIcon {
+    background: #fff1d2;
+    color: #a7650d;
+  }
+  .tile:nth-child(3n) .foodIcon {
+    background: #e7efff;
+    color: #4566a3;
+  }
+  .tile i,
+  .step button,
+  .till .ticketTools button,
+  .till .flavorBtn,
+  .saleFilters button,
+  .saleDialog .saleTitle,
+  .saleDialog .saleTitle button {
+    background: #e9f3f1;
+    color: #16645d;
+  }
+  .till .tile:has(i:not(:has(svg))) {
+    border-color: #007666;
+  }
+  .till .tile i:not(:has(svg)) {
+    background: #007666;
+    color: white;
+  }
+  .till .basket > .posRow button:not(:disabled) {
+    background: #bc3829;
+    color: white;
+    font-weight: 750;
+    box-shadow: 0 3px 6px #92251f26;
+  }
+  .till .basket > .posRow button:disabled {
+    background: #eef1f2;
+    color: #798284;
+    opacity: 1;
+  }
+  .basket,
+  .shelf label {
+    border-color: #dce7e5;
+  }
+  .till .flavorBtn {
+    margin-top: 6px;
+    min-height: 40px;
+  }
+  .entry small {
+    display: block;
+    font-weight: 500;
+    color: #52706b;
+  }
+  .flavors section button {
+    display: inline-flex;
+    margin: 4px;
+  }
+  .flavors h3,
+  .lookup h3 {
+    margin: 14px 0 8px;
+  }
+  .flavors .go {
+    position: sticky;
+    bottom: 0;
+    margin-top: 14px;
+  }
+  .till .lookup {
+    width: min(630px, 96vw);
+  }
+  .lookup .findSale {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .lookup .findSale > input,
+  .lookup .findSale div {
+    grid-column: 1/-1;
+  }
+  .lookup .findSale input {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .lookup .findSale div,
+  .reportNav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .lookup .findSale div button {
+    flex: 1;
+    padding: 0 6px;
+  }
+  .lookup .saleList {
+    max-height: 45dvh;
+  }
+  .salesLogo {
+    width: 82px;
+    height: 76px;
+    object-fit: contain;
+    margin: 0 auto 10px;
+    display: block;
+  }
+  .reportNav button,
+  .drawerBox input {
+    background: white;
+    min-height: 46px;
+    padding: 8px 14px;
+    border: 1px solid #dce5e4;
+    border-radius: 12px;
+    font: inherit;
+    cursor: pointer;
+  }
+  .teamGrid .employee > button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    text-align: left;
+    padding: 18px;
+    border: 1px solid #dfe8e6;
+  }
+  .teamGrid .employee > button:hover {
+    background: #effaf7;
+  }
+  .personTop i {
+    background: #ddf5ee;
+    color: #006655;
+  }
+  .employee dialog.person {
+    width: min(720px, 96vw);
+    padding: 20px;
+    border: 0;
+  }
+  .person .personTop {
+    margin-top: 15px;
+  }
+  .person .mix i {
+    background: #007666;
+  }
+  .person .figures {
+    background: #f3f7f6;
+  }
+  .person .saleList button.saleRow {
+    grid-template-columns: 1.4fr 1fr 1fr auto 18px;
+  }
+  .person .saleRow .way {
+    display: none;
+  }
+  .reports details summary {
+    padding: 14px 0;
+    cursor: pointer;
+  }
+  .reports details ~ .noCuts {
+    display: none;
+  }
+  .cutInfo {
+    padding: 10px 0;
+  }
+  .drawerBox .actionGroup button {
+    min-height: 46px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid #dce7e5;
+    cursor: pointer;
+  }
+  @media (max-width: 680px) {
+    .app .rail {
+      overflow-x: auto;
+    }
+    .rail > * {
+      flex-shrink: 0;
+    }
+    .person .saleList button.saleRow {
+      grid-template-columns: 1fr auto auto 16px;
+    }
+    .person .saleRow > span:nth-child(2) {
+      display: none;
+    }
+    .employee dialog.person {
+      padding: 12px;
+    }
+    .tile .foodIcon {
+      width: 42px;
+      height: 42px;
+    }
+    .till .tile {
+      min-height: 120px;
+    }
+  }
+}
+@media print {
+  body:has(.drawerBox[open]) #root,
+  .drawerBox .actionGroup,
+  .drawerBox form,
+  .drawerBox button {
+    display: none !important;
+  }
+  dialog.drawerBox[open] {
+    display: block !important;
+    position: static;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-height: none;
+    box-shadow: none;
+    border: 0;
+  }
+  .drawerBox::backdrop {
+    background: white;
+  }
+  .drawerBox .salePair {
+    display: flex;
+    justify-content: space-between;
+  }
+  .printOnly .thermalTicket img {
+    filter: grayscale(1) !important;
+    object-fit: contain !important;
+  }
+}
+.updatePos {
+  position: fixed;
+  bottom: 12px;
+  left: 80px;
+  z-index: 10;
+  padding: 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #173f40;
+  color: white;
+  cursor: pointer;
+}
+@media print {
+  .updatePos {
+    display: none;
+  }
+}
+@media screen {
+  .app > .rail,
+  .app:has(.till) > .rail,
+  .app:has(.manager) > .rail {
+    position: fixed;
+    inset: 0 auto 0 0;
+    height: 100dvh;
+    width: 88px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(3px, 1vh, 11px);
+    padding: 10px 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: #132e31;
+    z-index: 4;
+    box-sizing: border-box;
+  }
+  .app .rail .nav {
+    width: 78px;
+    gap: 4px;
+    min-height: 46px;
+    padding: 6px 0;
+    color: #cedbda;
+  }
+  .app .rail .nav.active {
+    color: white;
+    background: #087969;
+  }
+  .app .rail svg,
+  .foodIcon svg {
+    stroke-width: 1.45;
+  }
+  .app .rail .nav svg {
+    width: 21px;
+    height: 21px;
+  }
+  .app .rail .nav[title="Corte de caja"] {
+    background: #ffdc91;
+    color: #39290c;
+  }
+  .app .rail .nav small {
+    font-size: 11px;
+    line-height: 1.1;
+  }
+  .app > .main,
+  .app > .main:has(.till),
+  .app > .main:has(.manager) {
+    margin-left: 88px;
+    width: calc(100% - 88px);
+    max-width: none;
+    box-sizing: border-box;
+  }
+  .app > .main:has(.till) {
+    height: 100dvh;
+  }
+  .today {
+    display: block;
+    font-size: 12px;
+    color: #466463;
+  }
+  .ops input,
+  .ops select {
+    padding: 12px;
+    max-width: 100%;
+    border: 1px solid #d3e0db;
+    border-radius: 10px;
+  }
+  .ops .best {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    overflow-wrap: anywhere;
+  }
+  .ops .best time,
+  .ops .best strong {
+    color: #086a57;
+  }
+  .ops button[aria-pressed="false"] {
+    background: #e2edeb;
+    color: #154b44;
+  }
+  .employee .personTop {
+    flex-wrap: wrap;
+  }
+  .employee button.personTop > small {
+    flex-basis: 100%;
+    text-align: right;
+  }
+  .main:has(.manager) select.branchBadge {
+    display: block;
+  }
+  .main:has(.till) .eyebrow {
+    color: #126557;
+  }
+  .till .tile small {
+    font-size: 11px;
+    color: #466863;
+  }
+  .sendClose input {
+    width: 220px;
+  }
+  @media (max-width: 950px) {
+    .main:has(.till) .today {
+      display: none;
+    }
+    .app .rail .brand {
+      display: none;
+    }
+    .till .tiles {
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    }
+  }
+  @media (max-width: 680px) {
+    .app > .rail,
+    .app:has(.till) > .rail,
+    .app:has(.manager) > .rail {
+      width: 62px;
+    }
+    .app .rail .nav {
+      width: 58px;
+    }
+    .app .rail .nav small {
+      font-size: 10px;
+    }
+    .app > .main,
+    .app > .main:has(.till),
+    .app > .main:has(.manager) {
+      width: calc(100% - 62px);
+      margin-left: 62px;
+    }
+    .app .headerRight .syncBtn:disabled {
+      display: none;
+    }
+    .till .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ticketTools button {
+      font-size: 12px;
+    }
+    .till .basket h2 {
+      font-size: 17px;
+    }
+    .till .basket > .posRow button {
+      padding: 0 9px;
+    }
+  }
+}
+@media print {
+  .sendClose {
+    display: none !important;
+  }
+}
