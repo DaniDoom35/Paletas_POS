@@ -27,13 +27,22 @@ export async function adjust({
   returning = false,
   flavor = "",
   restoreNamed = false,
+  classify = false,
 }) {
   const p = await db.products.get(id);
   if (!p) throw Error("Producto no disponible");
   const key = stockKey(branch, id);
   const before = (await db.deviceConfig.get(key)) || p;
   if (saleId && !returning && !before.trackStock) return false;
-  const stock = before.stock + delta;
+  if (
+    classify &&
+    (!flavor ||
+      !Number.isSafeInteger(delta) ||
+      delta <= 0 ||
+      delta > unclassified(before))
+  )
+    throw Error("Unidades sin clasificar disponibles: " + unclassified(before));
+  const stock = before.stock + (classify ? 0 : delta);
   if (!Number.isSafeInteger(stock) || stock < 0)
     throw Error("Existencia insuficiente: " + p.name);
   const trackStock = enabled ?? before.trackStock;
@@ -63,8 +72,8 @@ export async function adjust({
     before: before.stock,
     stock,
     trackStock,
-    delta,
-    reason,
+    delta: classify ? 0 : delta,
+    reason: classify ? "Asignación de " + delta + " uds. · " + reason : reason,
     saleId,
   });
   return { named };

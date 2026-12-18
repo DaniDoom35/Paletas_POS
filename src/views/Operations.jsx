@@ -1,3 +1,6 @@
+import { exportEvents } from "../services/log";
+import { unclassified } from "../services/stock";
+import { fault } from "../services/log.js";
 import { flavors, needsFlavor } from "./Treat";
 import { describeMoves } from "../services/stock";
 import StockGroups, { group } from "./StockGroups";
@@ -68,7 +71,7 @@ export default function Operations({ user, branch, branches }) {
         add(
           m.date,
           x.userId,
-          m.amount < 0 ? "Retiro" : "Entrada",
+          m.type || (m.amount < 0 ? "Retiro" : "Entrada"),
           "$" + m.amount + " · " + m.reason,
         );
       if (x.endedAt)
@@ -89,7 +92,10 @@ export default function Operations({ user, branch, branches }) {
           x.before +
           " → " +
           x.stock,
-        x.reason +
+        (x.named
+          ? "Sabor " + x.flavorBefore + " → " + x.flavorAfter + " · "
+          : "") +
+          x.reason +
           (x.saleId ? " #" + folio(x.saleId) : "") +
           (x.trackStock ? "" : " · Control desactivado"),
       );
@@ -99,8 +105,10 @@ export default function Operations({ user, branch, branches }) {
       add(
         x.createdAt,
         x.actorId,
-        x.action,
-        x.afterData?.name || x.note || x.entityId || "",
+        x.action === "cash.check" ? "Arqueo diario" : x.action,
+        x.action === "cash.check"
+          ? "Esperado $" + x.expected + " · Contado $" + x.counted
+          : x.afterData?.name || x.note || x.entityId || "",
       );
     L(rows.sort((a, b) => b.date.localeCompare(a.date)));
   }
@@ -132,6 +140,7 @@ export default function Operations({ user, branch, branches }) {
                 ? 0
                 : Number(f.get("qty")) * (type === "out" ? -1 : 1),
             reason,
+            classify: type === "classify",
             enabled: type !== "off",
           }),
       );
@@ -141,6 +150,7 @@ export default function Operations({ user, branch, branches }) {
       M("Movimiento registrado");
       load();
     } catch (err) {
+      fault("Operations", err);
       M(err.message);
     }
   }
@@ -164,6 +174,18 @@ export default function Operations({ user, branch, branches }) {
               {n}
             </button>
           ))}
+          {view === "Bitácora" && (
+            <button
+              onClick={() =>
+                exportEvents(
+                  events,
+                  branches.find((b) => b.id === branch)?.name || branch,
+                )
+              }
+            >
+              Descargar todo · CSV
+            </button>
+          )}
         </div>
         {view === "Inventario" && (
           <>
@@ -172,7 +194,7 @@ export default function Operations({ user, branch, branches }) {
               sucursal. Los demás productos siguen disponibles sin conteo.
             </p>
             <details className="moveForm">
-              <summary>Registrar entrada o salida</summary>
+              <summary>Registrar entrada, salida o asignar sabor</summary>
               <form className="deskTools" onSubmit={save}>
                 <label>
                   Producto
@@ -180,7 +202,10 @@ export default function Operations({ user, branch, branches }) {
                     required
                     name="id"
                     value={product?.id || ""}
-                    onChange={(e) => P(e.target.value)}
+                    onChange={(e) => {
+                      K("in");
+                      P(e.target.value);
+                    }}
                   >
                     {[...new Set(items.map(group))].map((g) => (
                       <optgroup key={g} label={g}>
@@ -204,6 +229,11 @@ export default function Operations({ user, branch, branches }) {
                   >
                     <option value="in">Entrada</option>
                     <option value="out">Salida</option>
+                    {product && flavors(product) && (
+                      <option value="classify">
+                        Asignar sabor ({unclassified(product)} sin clasificar)
+                      </option>
+                    )}
                     <option value="off">Desactivar control</option>
                   </select>
                 </label>
@@ -214,11 +244,11 @@ export default function Operations({ user, branch, branches }) {
                       <select
                         key={product.id + kind}
                         name="flavor"
-                        required={needsFlavor(product)}
+                        required={needsFlavor(product) || kind === "classify"}
                         defaultValue=""
                       >
                         <option value="">
-                          {needsFlavor(product)
+                          {needsFlavor(product) || kind === "classify"
                             ? "Elige sabor"
                             : "Sin clasificar"}
                         </option>

@@ -25,11 +25,11 @@ try {
   await page.waitForSelector("text=Desactivar");
   await page.click('[title="Caja"]');
   await page.locator(".tile").first().tap();
-  await page.locator(".step button").last().tap();
-  await page.click(".undo");
-  await page.click(".flavorBtn");
   await page.click(".flavors section button");
   await page.click(".flavors .go");
+  await page.locator(".step button").last().tap();
+  await page.click(".undo");
+
   console.log(await page.locator(".bill").innerText());
   for (const [width, height] of [
     [1275, 686],
@@ -109,7 +109,7 @@ try {
     await page.waitForSelector(".basket");
   }
   await page.click('[title="Corte de caja"]');
-  await page.click("text=Cerrar turno");
+  await page.click('.drawerBox button:has-text("Cerrar turno")');
   await page.fill(".drawerBox [name=amount]", "38.70");
   await page.click(".drawerBox form .pinkBtn");
   await page.waitForSelector(

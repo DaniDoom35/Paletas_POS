@@ -1,3 +1,4 @@
+import { fault } from "./services/log";
 import { prefs, demo } from "./mode";
 import Operations from "./views/Operations";
 import { Users, Boxes } from "lucide-react";
@@ -77,8 +78,13 @@ export default function App() {
   }, []);
   async function sync() {
     setSyncing(true);
-    await syncPending();
-    setSyncing(false);
+    try {
+      await syncPending();
+    } catch (err) {
+      fault("Sincronización", err);
+    } finally {
+      setSyncing(false);
+    }
     setTick((x) => x + 1);
   }
   useEffect(() => {

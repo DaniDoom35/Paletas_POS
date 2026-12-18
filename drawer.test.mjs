@@ -1,0 +1,60 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+const b = await chromium.launch({ channel: "msedge" });
+try {
+  const p = await b.newPage({ viewport: { width: 1024, height: 768 } });
+  p.setDefaultTimeout(3500);
+  p.on("pageerror", console.error);
+  await p.goto("http://localhost:4173");
+  await p.fill(".login input", "9999");
+  await p.click(".login button");
+  await p.click('[title="Corte de caja"]');
+  await p.click(".cashRules summary");
+  await p.fill(".cashRules input", "200");
+  await p.click(".cashRules button");
+  await p.waitForSelector(".cashRules small:has-text('guardada')");
+  async function move(amount) {
+    await p.fill(".drawerBox [name=amount]", String(amount));
+    await p.click(".drawerBox form .pinkBtn");
+  }
+  await move(300);
+  await p.waitForSelector(".drawerBox .safeAlert");
+  await p.click('.drawerBox button:has-text("Resguardo")');
+  await p.fill(".drawerBox [name=reason]", "Entrega a gerencia");
+  await move(400);
+  await p.waitForSelector("text=El retiro", { state: "visible" });
+  await move(150);
+  await p.waitForSelector(".drawerBox .safeAlert", { state: "hidden" });
+  await p.waitForSelector(
+    '.drawerBox .salePair:has-text("Efectivo esperado"):has-text("$150.00")',
+  );
+  await p.keyboard.press("Escape");
+  await p.click('[title="Inventario"]');
+  await p.click(".moveForm summary");
+  for (const type of ["in", "classify"]) {
+    await p.selectOption(".ops [name=id]", "menu-0");
+    await p.selectOption(".ops [name=type]", type);
+    if (type === "classify")
+      await p.selectOption(".ops [name=flavor]", "Agua / Mango");
+    await p.fill(".ops [name=qty]", type === "in" ? "5" : "3");
+    await p.fill(".ops [name=reason]", "Conteo inicial");
+    await p.click(".ops form.deskTools button");
+    await p.waitForFunction(
+      () => document.querySelector(".ops [name=reason]").value === "",
+    );
+  }
+  await p.click('button:has-text("Bitácora")');
+  await p.waitForSelector('.ops .best:has-text("Asignación")');
+  const download = p.waitForEvent("download");
+  await p.click('button:has-text("Descargar todo")');
+  const d = await download;
+  if (process.env.LOG_EXAMPLE) await d.saveAs(process.env.LOG_EXAMPLE);
+  const data = await (
+    await import("node:fs/promises")
+  ).readFile(await d.path(), "utf8");
+  for (const term of ["Resguardo", "Error", "Mango", "5 → 5"])
+    assert.ok(data.includes(term), term);
+  console.log("PASS caja");
+} finally {
+  await b.close();
+}

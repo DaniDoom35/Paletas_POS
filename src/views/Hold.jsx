@@ -1,3 +1,4 @@
+import { fault } from "../services/log.js";
 import React, { useState, useEffect } from "react";
 import { Pause, Play } from "lucide-react";
 import { db } from "../db";
@@ -51,6 +52,7 @@ export default function Hold({ user, branch, cart, replace }) {
       replace(result.lines);
       M("");
     } catch (e) {
+      fault("Hold", e);
       M(e.message);
     }
   }

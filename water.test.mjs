@@ -33,9 +33,9 @@ try {
   await p.click(".flavors .go");
   await p.evaluate(() => (window.print = () => {}));
   await p.click(".basket .go");
-  await p.click(".notes button:last-child");
+  await p.click(".notes button:nth-child(4)");
   await p.click(".paybox[open] .go");
-  await p.waitForSelector(".blank");
+  assert.match(await p.innerText(".paidNotice"), /Cambio .*90.00/);
   async function verify(qty) {
     await nav("Inventario");
     await p.click('.groups summary:has-text("Agua")');

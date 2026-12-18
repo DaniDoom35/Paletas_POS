@@ -14,8 +14,11 @@ const milk =
 export const isWater = (p) =>
   /^agua(?:s)?\s/i.test(p.name) && p.category !== "Helados";
 export const needsFlavor = (p) =>
-  isWater(p) || (/^paleta /i.test(p.name) && !!flavors(p));
+  isWater(p) ||
+  p.name === "Malteada" ||
+  (/^paleta /i.test(p.name) && !!flavors(p));
 export function flavors(p) {
+  if (p.name === "Malteada") return { Leche: milk };
   if (isWater(p))
     return { Agua: "Frutas,Rompope,Horchata,Jamaica,Limón con chía,Maracuyá" };
   if (p.category === "Helados") return { Agua: fruit, Leche: milk };

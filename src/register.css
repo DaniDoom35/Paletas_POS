@@ -1,0 +1,95 @@
+@media screen {
+  *::-webkit-scrollbar {
+    width: 22px;
+    height: 22px;
+  }
+  *::-webkit-scrollbar-track {
+    background: #eef5f4;
+    border-radius: 16px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: #50847f;
+    border: 3px solid #eef5f4;
+    border-radius: 16px;
+    min-height: 52px;
+  }
+  *::-webkit-scrollbar-thumb:active {
+    background: #005e54;
+  }
+  .paidNotice,
+  .safeAlert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px;
+    background: #dff7ed;
+    color: #005840;
+    border-radius: 16px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+  .paidNotice strong {
+    display: block;
+    font-size: 1.55rem;
+  }
+  .paidNotice button,
+  .cashRules button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 12px;
+    background: white;
+    color: #005840;
+  }
+  .cashRules {
+    margin: 16px 0;
+  }
+  .cashRules summary {
+    cursor: pointer;
+    padding: 14px 0;
+    color: #005840;
+    font-weight: 700;
+  }
+  .cashRules input,
+  .cashRules button {
+    display: block;
+    padding: 10px;
+    margin: 6px 0;
+    border: 1px solid #8ab1ab;
+  }
+  .safeAlert {
+    background: #fff0ca;
+    color: #794400;
+    font-weight: 700;
+    min-height: 44px;
+  }
+  .drawerBox .deskTools {
+    flex-wrap: wrap;
+  }
+}
+@media print {
+  .cashRules,
+  .paidNotice,
+  .safeAlert {
+    display: none !important;
+  }
+}
+@media screen {
+  dialog.saleDialog.stockHistory {
+    width: min(750px, 96vw);
+    max-width: 96vw;
+    font-size: 16px;
+  }
+  .stockHistory .stockRow {
+    padding: 16px 0;
+    flex-wrap: wrap;
+  }
+  .stockHistory .stockRow small {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .stockHistory .stockPills button,
+  .stockHistory select {
+    min-height: 46px;
+  }
+}

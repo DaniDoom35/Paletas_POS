@@ -1,3 +1,5 @@
+import { CashLimit } from "../CashLimit";
+import { fault } from "../services/log";
 import SendClose from "./SendClose";
 import { folio } from "../services/drawer";
 import React, { useState, useRef } from "react";
@@ -64,6 +66,8 @@ export default function Drawer({ user, branchId }) {
     B(true);
     E("");
     try {
+      if (!Number.isFinite(amount) || amount < 0)
+        throw Error("Cantidad inválida");
       const result = await db.transaction(
         "rw",
         db.shifts,
@@ -90,15 +94,18 @@ export default function Drawer({ user, branchId }) {
             return closed;
           }
           if (!reason) throw Error("Escribe el motivo.");
-          if (mode === "Retiro" && amount > live.expected)
+          if (["Retiro", "Resguardo"].includes(mode) && amount > live.expected)
             throw Error("El retiro supera el saldo.");
           const updated = {
             ...old,
             moves: [
               ...live.moves,
               {
-                reason,
-                amount: mode === "Retiro" ? -amount : amount,
+                type: mode,
+                reason: mode === "Resguardo" ? "Resguardo · " + reason : reason,
+                amount: ["Retiro", "Resguardo"].includes(mode)
+                  ? -amount
+                  : amount,
                 date: new Date().toISOString(),
                 actorId: user.id,
               },
@@ -108,9 +115,11 @@ export default function Drawer({ user, branchId }) {
           return balance(updated);
         },
       );
+      window.dispatchEvent(new Event("drawer-change"));
       S(result);
       M("");
     } catch (err) {
+      fault("Caja · " + mode, err, branchId);
       E(err.message);
     } finally {
       B(false);
@@ -139,9 +148,15 @@ export default function Drawer({ user, branchId }) {
                 comenzará con $0.
               </p>
             )}
+            <CashLimit
+              branchId={branchId}
+              owner={user.role === "owner"}
+              shift={s}
+            />
             {s?.endedAt && <SendClose s={s} />}
             {mode ? (
               <form className="correction" key={mode} onSubmit={submit}>
+                <h3>{mode === "Cerrar turno" ? "Conteo final" : mode}</h3>
                 <label>
                   {mode === "Cerrar turno"
                     ? "Efectivo contado"
@@ -179,17 +194,19 @@ export default function Drawer({ user, branchId }) {
             ) : (
               <div className="actionGroup">
                 {!s?.endedAt &&
-                  ["Entrada", "Retiro", "Cerrar turno"].map((m) => (
-                    <button
-                      key={m}
-                      onClick={() => {
-                        E("");
-                        M(m);
-                      }}
-                    >
-                      {m}
-                    </button>
-                  ))}
+                  ["Entrada", "Retiro", "Resguardo", "Cerrar turno"].map(
+                    (m) => (
+                      <button
+                        key={m}
+                        onClick={() => {
+                          E("");
+                          M(m);
+                        }}
+                      >
+                        {m}
+                      </button>
+                    ),
+                  )}
                 <button className="pinkBtn" onClick={() => window.print()}>
                   <Printer size={17} />
                   Imprimir

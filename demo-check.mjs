@@ -13,6 +13,8 @@ try {
     console.log(title, r.y);
   };
   await p.click(".tile");
+  await p.click(".flavors section button");
+  await p.click(".flavors .go");
   await p.click(".hold");
   await p.click(".hold");
   await p.waitForSelector(".entry");

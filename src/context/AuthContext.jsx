@@ -1,4 +1,5 @@
-import {prefs,demo} from "../mode";
+import { record } from "../services/log";
+import { prefs, demo } from "../mode";
 import React, { createContext, useContext, useState } from "react";
 import { loginPin, db } from "../db";
 const Auth = createContext(null);
@@ -15,16 +16,19 @@ export function AuthProvider({ children }) {
   async function login(pin) {
     const found = await loginPin(pin);
     if (!found) {
+      record("Acceso rechazado", "", "", "Sistema");
       setError("PIN incorrecto");
       return false;
     }
     found.sessionId = crypto.randomUUID();
+    record("Inicio de sesión", "", found.branchId, found.id);
     setUser(found);
     prefs.setItem("paletas-user", JSON.stringify(found));
     setError("");
     return true;
   }
   function logout() {
+    record("Fin de sesión");
     setUser(null);
     prefs.removeItem("paletas-user");
   }

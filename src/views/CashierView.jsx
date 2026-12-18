@@ -1,4 +1,7 @@
 import FlavorEditor from "./FlavorEditor";
+import { CashAlert } from "../CashLimit";
+import { record, fault } from "../services/log";
+import { folio } from "../services/drawer";
 import MyTickets from "./MyTickets";
 import { catalog, adjust, available } from "../services/stock";
 import { start } from "../services/drawer";
@@ -79,9 +82,8 @@ export default function CashierView({ tick, branchId }) {
   function add(p) {
     setUndo(null);
     if (
-      (p.trackStock &&
-        p.stock <= cart.reduce((n, x) => (x.id === p.id ? n + x.qty : n), 0)) ||
-      (0 && p.trackStock)
+      p.trackStock &&
+      p.stock <= cart.reduce((n, x) => (x.id === p.id ? n + x.qty : n), 0)
     )
       return;
     setCart((c) => {
@@ -91,10 +93,16 @@ export default function CashierView({ tick, branchId }) {
         : [...c, { ...p, qty: 1 }];
     });
   }
+  const [success, notify] = useState(null),
+    [failure, fail] = useState(""),
+    [printError, reportPrint] = useState(false);
   const lock = React.useRef(false);
   async function charge() {
     if (!cart.length || lock.current) return;
     lock.current = true;
+    fail("");
+    reportPrint(false);
+    let saved = false;
     try {
       const branchName = (await db.branches.get(branchId))?.name || branchId;
       const id = crypto.randomUUID(),
@@ -182,6 +190,8 @@ export default function CashierView({ tick, branchId }) {
           ((payment === "Efectivo" ? Number(cash) : total) || total) - total,
         ),
       };
+      saved = true;
+      notify(receipt);
       setLastTicket(receipt);
       setCart([]);
       setUndo(null);
@@ -191,31 +201,60 @@ export default function CashierView({ tick, branchId }) {
 
       load();
     } catch (e) {
-      alert(e.message);
+      fault(saved ? "Después del cobro" : "Cobro", e, branchId);
+      fail(
+        saved
+          ? "Venta guardada. No vuelvas a cobrar."
+          : e.message || "No se pudo registrar la venta.",
+      );
+      load().catch((err) => fault("Recarga de catálogo", err));
     } finally {
       lock.current = false;
     }
   }
   useEffect(() => {
-    if (lastTicket) {
-      const img = document.querySelector(".thermalTicket img");
-      if (img)
-        img
-          .decode()
-          .catch(() => {})
-          .then(() => window.print());
-      else window.print();
+    if (!lastTicket) return;
+    async function print() {
+      try {
+        const img = document.querySelector(".thermalTicket img");
+        if (img)
+          await img
+            .decode()
+            .catch((err) => fault("Logo del ticket", err, branchId));
+        record(
+          lastTicket.copy ? "Reimpresión solicitada" : "Impresión solicitada",
+          folio(lastTicket.id),
+          branchId,
+        );
+        window.print();
+      } catch (err) {
+        fault("Impresión", err, branchId);
+        reportPrint(true);
+      }
     }
+    print();
   }, [lastTicket]);
 
   const [undo, setUndo] = useState(null),
     dialog = React.useRef(),
     list = React.useRef();
+  useEffect(() => {
+    if (cart.length) notify(null);
+  }, [cart]);
   const count = cart.reduce((n, x) => n + x.qty, 0);
   useEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
   }, [cart.length]);
   function remove(x, all) {
+    record(
+      x ? "Producto retirado" : "Ticket vaciado",
+      x
+        ? [x.name, x.flavor, (all ? x.qty : 1) + " uds."]
+            .filter(Boolean)
+            .join(" · ")
+        : count + " uds.",
+      branchId,
+    );
     setUndo(cart);
     setCart((c) =>
       !x
@@ -293,17 +332,13 @@ export default function CashierView({ tick, branchId }) {
                   key={p.id}
                   disabled={p.trackStock && qty >= p.stock}
                   onClick={() =>
-                    needsFlavor(p) ? choose({ ...p, qty: 1 }) : add(p)
+                    flavors(p) ? choose({ ...p, qty: 1 }) : add(p)
                   }
                 >
                   <Treat p={p} />
                   <b>{p.name}</b>
                   <strong>{money(p.price)}</strong>
-                  {flavors(p) && (
-                    <small>
-                      {needsFlavor(p) ? "Elegir sabor" : "Sabores en el ticket"}
-                    </small>
-                  )}
+                  {flavors(p) && <small>Elegir sabor</small>}
                   <i>{qty || <Plus size={20} />}</i>
                 </button>
               );
@@ -312,6 +347,30 @@ export default function CashierView({ tick, branchId }) {
           </div>
         </section>
         <aside className="basket">
+          <CashAlert user={user} branchId={branchId} ticket={lastTicket} />
+          {success && (
+            <div className="paidNotice" role="status">
+              <div>
+                <b>✓ Venta registrada · #{folio(success.id)}</b>
+                <strong>
+                  {success.paymentMethod !== "Efectivo"
+                    ? success.paymentMethod + " · " + money(success.total)
+                    : success.change > 0
+                      ? "Cambio " + money(success.change)
+                      : "Pago exacto · " + money(success.total)}
+                </strong>
+                <small>
+                  Recibido {money(success.cash)} · Total {money(success.total)}
+                </small>
+              </div>
+              <button aria-label="Cerrar aviso" onClick={() => notify(null)}>
+                <X />
+              </button>
+            </div>
+          )}
+          {printError && (
+            <p role="alert">Venta guardada. Usa Reimprimir último.</p>
+          )}
           <div className="posRow">
             <h2>
               <ReceiptText /> Ticket · {count}
@@ -321,7 +380,7 @@ export default function CashierView({ tick, branchId }) {
             </button>
           </div>
           <div className="lines" ref={list}>
-            {!count && (
+            {!count && !success && (
               <div className="blank">
                 <ReceiptText size={46} />
                 <b>Ticket vacío</b>Toca un producto para agregarlo
@@ -383,6 +442,7 @@ export default function CashierView({ tick, branchId }) {
             <button
               className="undo"
               onClick={() => {
+                record("Deshacer eliminación", "", branchId);
                 setCart(undo);
                 setUndo(null);
               }}
@@ -408,6 +468,7 @@ export default function CashierView({ tick, branchId }) {
               disabled={!count}
               onClick={() => {
                 setCash("");
+                fail("");
                 dialog.current.showModal();
               }}
             >
@@ -430,6 +491,14 @@ export default function CashierView({ tick, branchId }) {
             close={() => choose(null)}
             save={(next) => {
               setUndo(cart);
+              record(
+                "Selección de sabores",
+                next
+                  .filter((a) => a.id === choice.id)
+                  .map((a) => a.qty + " × " + a.name + " · " + a.flavor)
+                  .join(", ") || "Retirado: " + choice.name,
+                branchId,
+              );
               setCart(next);
               choose(null);
             }}
@@ -494,6 +563,7 @@ export default function CashierView({ tick, branchId }) {
               </div>
             </>
           )}
+          {failure && <p role="alert">{failure}</p>}
           <button
             className="go"
             disabled={

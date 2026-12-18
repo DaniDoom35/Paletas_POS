@@ -1,3 +1,4 @@
+import { fault } from "../services/log.js";
 import React, { useState, useRef } from "react";
 import { Plus, ChevronDown, X } from "lucide-react";
 import { db } from "../db";
@@ -100,6 +101,7 @@ export default function StockGroups({ items, branch, user, load, q }) {
       C("Todas");
       await load();
     } catch (err) {
+      fault("StockGroups", err);
       M(err.message);
     }
   }
@@ -313,8 +315,9 @@ export default function StockGroups({ items, branch, user, load, q }) {
                 </div>
                 <div>
                   <b>
-                    {m.delta > 0 ? "+" : ""}
-                    {m.delta} uds.
+                    {m.delta === 0 && m.named
+                      ? "Asignación"
+                      : (m.delta > 0 ? "+" : "") + m.delta + " uds."}
                   </b>
                   {m.named && (
                     <small>

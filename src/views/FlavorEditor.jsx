@@ -58,10 +58,12 @@ export default function FlavorEditor({
       ),
   );
   const [target, T] = useState(() =>
-    cart
-      .slice(0, cart.indexOf(item))
-      .filter((x) => x.id === item.id)
-      .reduce((n, x) => n + x.qty, 0),
+    !cart.includes(item)
+      ? units.length
+      : cart
+          .slice(0, cart.indexOf(item))
+          .filter((x) => x.id === item.id)
+          .reduce((n, x) => n + x.qty, 0),
   );
   const [replace, R] = useState(false),
     [warn, W] = useState("");
@@ -256,11 +258,16 @@ export default function FlavorEditor({
         </div>
         <button
           className="go"
-          disabled={needsFlavor(item) && units.some((u) => !u.length)}
+          disabled={
+            (!units.length && !cart.some((x) => x.id === item.id)) ||
+            units.some((u) => !u.length)
+          }
           onClick={() => save(next)}
         >
           <Check />
-          {units.length ? "Guardar pedido" : "Quitar del ticket"}
+          {units.length || !cart.some((x) => x.id === item.id)
+            ? "Guardar pedido"
+            : "Quitar del ticket"}
         </button>
       </div>
     </dialog>

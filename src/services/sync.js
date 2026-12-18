@@ -1,8 +1,10 @@
-import {demo} from "../mode.js";import { createClient } from "@supabase/supabase-js";
+import { fault } from "../services/log.js";
+import { demo } from "../mode.js";
+import { createClient } from "@supabase/supabase-js";
 import { db } from "../db/index.js";
 const url = import.meta.env?.VITE_SUPABASE_URL,
   key = import.meta.env?.VITE_SUPABASE_ANON_KEY;
-export const supabaseReady = !demo&&Boolean(url && key);
+export const supabaseReady = !demo && Boolean(url && key);
 export const supabase = supabaseReady ? createClient(url, key) : null;
 export async function queueSync(table, row) {
   if (!db.syncQueue) return;
@@ -31,6 +33,7 @@ export async function syncPending() {
       await db.syncQueue.update(job.id, { status: "sincronizado" });
       sent++;
     } catch (e) {
+      fault("sync", e);
       await db.syncQueue.update(job.id, { status: "error", error: e.message });
     }
   }
@@ -51,13 +54,18 @@ export async function syncPending() {
       await db.sales
         .where("id")
         .equals(sale.id)
-        .filter((x) => x.cancelled === sale.cancelled && x.actions?.length === sale.actions?.length)
+        .filter(
+          (x) =>
+            x.cancelled === sale.cancelled &&
+            x.actions?.length === sale.actions?.length,
+        )
         .modify({
           syncStatus: "sincronizado",
           syncedAt: new Date().toISOString(),
         });
       sent++;
     } catch (e) {
+      fault("Envío de venta", e, sale.branchId);
       await db.sales.update(sale.id, {
         syncStatus: "error",
         syncError: e.message,
@@ -72,11 +80,12 @@ export function serialize(s, items) {
     id: s.id,
     user_name: s.userName,
     date: s.date,
-    total: s.total,gross_total:s.grossTotal??s.total,discount:s.discount||0,
+    total: s.total,
+    gross_total: s.grossTotal ?? s.total,
+    discount: s.discount || 0,
     payment_method: s.paymentMethod,
     items_count: s.itemsCount,
     cancelled: !!s.cancelled,
     pos_payload: { ...sale, items },
   };
 }
-

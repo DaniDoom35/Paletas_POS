@@ -18,8 +18,7 @@ try {
       (await p.innerText(".flavorFoot strong")).includes("$" + n + ".00"),
     );
   await add(0);
-  await add(0);
-  await p.click(".flavorBtn");
+
   await pick("Agua / Mango");
   await pick("Agua / Limón");
   await total(86);
@@ -32,7 +31,7 @@ try {
   assert.equal(await p.locator(".entry").count(), 2);
   await p.click(".basket>.posRow button");
   await add(1);
-  await p.click(".flavorBtn");
+
   await pick("Leche / Chocolate");
   await pick("Leche / Fresa");
   await total(63);
@@ -42,7 +41,7 @@ try {
   await p.click(".basket>.posRow button");
   await p.setViewportSize({ width: 390, height: 844 });
   await add(0);
-  await p.click(".flavorBtn");
+
   await pick("Agua / Mango");
   await pick("Agua / Mango");
   await total(86);

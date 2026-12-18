@@ -56,7 +56,7 @@ export default function ManagerView({ tick, navigate }) {
       opening = Number(f.get("opening")),
       counted = Number(f.get("counted")),
       withdrawals = Number(f.get("withdrawals"));
-    const expected = opening + cash - withdrawals;
+    const expected = opening + cash + Number(f.get("entries")) - withdrawals;
     await db.auditLogs.add({
       id: crypto.randomUUID(),
       action: "cash.check",
@@ -65,6 +65,7 @@ export default function ManagerView({ tick, navigate }) {
       branchId: branch,
       date,
       createdAt: new Date().toISOString(),
+      entries: Number(f.get("entries")),
       opening,
       cash,
       withdrawals,
@@ -173,7 +174,9 @@ export default function ManagerView({ tick, navigate }) {
               <p>
                 Ventas en efectivo {money(cash)} · Registro local de esta caja.
                 Incluye todas las ventas disponibles de la sucursal para el día
-                elegido.
+                elegido. Compara el dinero contado con el esperado sin cerrar
+                turno. Captura manualmente las entradas adicionales y los
+                retiros del día, incluyendo cada resguardo una sola vez.
               </p>
               <form
                 className="deskTools"
@@ -182,6 +185,7 @@ export default function ManagerView({ tick, navigate }) {
               >
                 {[
                   ["opening", "Fondo inicial"],
+                  ["entries", "Otras entradas"],
                   ["withdrawals", "Retiros y gastos"],
                   ["counted", "Efectivo contado"],
                 ].map(([key, label]) => (
@@ -207,9 +211,10 @@ export default function ManagerView({ tick, navigate }) {
                     {new Date(x.createdAt).toLocaleTimeString("es-MX")} ·
                     Diferencia {money(x.counted - x.expected)}
                   </summary>
-                  Fondo {money(x.opening)} + ventas {money(x.cash)} − retiros{" "}
-                  {money(x.withdrawals)} = esperado {money(x.expected)} ·
-                  Contado {money(x.counted)} · {x.note}
+                  Fondo {money(x.opening)} + ventas {money(x.cash)} + entradas{" "}
+                  {money(x.entries || 0)} − retiros {money(x.withdrawals)} =
+                  esperado {money(x.expected)} · Contado {money(x.counted)} ·{" "}
+                  {x.note}
                 </details>
               ))}
             </>

@@ -1,3 +1,4 @@
+import { fault } from "../services/log.js";
 import { folio } from "../services/drawer";
 import React, { useRef, useState } from "react";
 import {
@@ -41,7 +42,8 @@ export default function Tickets({ sales, stores, correct, copy, names }) {
     try {
       await correct(x, mode, f.get("payment") || x.paymentMethod, reason);
       modal.current.close();
-    } catch {
+    } catch (err) {
+      fault("Tickets", err);
       E("No se pudo guardar el cambio. Revisa el estado del ticket.");
     } finally {
       B(false);

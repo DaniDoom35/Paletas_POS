@@ -1,3 +1,4 @@
+import { fault } from "../services/log.js";
 import { db } from "../db/index.js";
 import { supabase } from "./sync.js";
 export async function loadSales(set, status, client = supabase) {
@@ -61,8 +62,8 @@ export async function loadSales(set, status, client = supabase) {
     }
     set([...all.values()]);
     status("Dexie + Supabase");
-  } catch {
+  } catch (err) {
+    fault("loadSales", err);
     status("Solo local · revisar conexión o sesión Supabase");
   }
 }
-
