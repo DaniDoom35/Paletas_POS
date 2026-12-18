@@ -93,3 +93,45 @@
     min-height: 46px;
   }
 }
+@media screen {
+  .paybox .previewSwitch,
+  .receiptPreview button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 46px;
+    background: #edf4f3;
+    color: #15433d;
+    border: 0;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .previewSwitch b {
+    background: #566766;
+    color: white;
+    padding: 5px 14px;
+    border-radius: 20px;
+  }
+  .previewSwitch[aria-checked="true"] b {
+    background: #007867;
+  }
+  .receiptPreview .thermalTicket {
+    width: 100%;
+    max-width: 360px;
+    font: 14px/1.5 monospace;
+    overflow-wrap: anywhere;
+  }
+  .receiptPreview .ticketLine span:first-child {
+    flex: 1;
+    min-width: 0;
+    margin-right: 8px;
+  }
+}
+@media print {
+  .receiptPreview {
+    display: none !important;
+  }
+}

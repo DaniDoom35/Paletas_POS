@@ -1,3 +1,4 @@
+import { prefs } from "../mode";
 import FlavorEditor from "./FlavorEditor";
 import { CashAlert } from "../CashLimit";
 import { record, fault } from "../services/log";
@@ -30,6 +31,19 @@ const money = (n) =>
   );
 export default function CashierView({ tick, branchId }) {
   const { user } = useAuth();
+  const previewKey = "receipt-preview:" + branchId + ":" + user.id;
+  const [preview, setPreview] = useState(
+    () => prefs.getItem(previewKey) === "yes",
+  );
+  function togglePreview() {
+    const next = !preview;
+    setPreview(next);
+    try {
+      prefs.setItem(previewKey, next ? "yes" : "no");
+    } catch (error) {
+      fault("Preferencia de ticket", error, branchId);
+    }
+  }
   const [products, setProducts] = useState([]),
     [rules, setRules] = useState([]),
     [query, setQuery] = useState(""),
@@ -216,7 +230,7 @@ export default function CashierView({ tick, branchId }) {
     if (!lastTicket) return;
     async function print() {
       try {
-        const img = document.querySelector(".thermalTicket img");
+        const img = document.querySelector(".printOnly .thermalTicket img");
         if (img)
           await img
             .decode()
@@ -380,6 +394,19 @@ export default function CashierView({ tick, branchId }) {
             </button>
           </div>
           <div className="lines" ref={list}>
+            {!count && success && (
+              <div className="receiptPreview">
+                <button
+                  type="button"
+                  aria-expanded={preview}
+                  onClick={togglePreview}
+                >
+                  <ReceiptText size={18} />
+                  {preview ? "Ocultar ticket" : "Ver ticket"}
+                </button>
+                {preview && <ThermalTicket ticket={success} />}
+              </div>
+            )}
             {!count && !success && (
               <div className="blank">
                 <ReceiptText size={46} />
@@ -563,6 +590,16 @@ export default function CashierView({ tick, branchId }) {
               </div>
             </>
           )}
+          <button
+            type="button"
+            className="previewSwitch"
+            role="switch"
+            aria-checked={preview}
+            onClick={togglePreview}
+          >
+            <ReceiptText size={20} />
+            Mostrar ticket al cobrar <b>{preview ? "Sí" : "No"}</b>
+          </button>
           {failure && <p role="alert">{failure}</p>}
           <button
             className="go"

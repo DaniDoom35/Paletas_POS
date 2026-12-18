@@ -18,10 +18,10 @@ export const needsFlavor = (p) =>
   p.name === "Malteada" ||
   (/^paleta /i.test(p.name) && !!flavors(p));
 export function flavors(p) {
-  if (p.name === "Malteada") return { Leche: milk };
   if (isWater(p))
     return { Agua: "Frutas,Rompope,Horchata,Jamaica,Limón con chía,Maracuyá" };
-  if (p.category === "Helados") return { Agua: fruit, Leche: milk };
+  if (p.category === "Helados" || p.name === "Malteada")
+    return { Agua: fruit, Leche: milk };
   if (p.name === "Paleta de agua")
     return {
       Agua: "Limón,Limón con panditas,Fresa,Piña,Melón,Grosella,Mango chamoy,Mango,Tamarindo,Guanábana,Coco,Guayaba,Gaspacho,Uva",
