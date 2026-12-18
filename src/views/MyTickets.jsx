@@ -51,7 +51,7 @@ export default function MyTickets({ user, branchId, print }) {
       });
       await db.auditLogs.add({
         id: crypto.randomUUID(),
-        action: "Solicitud de cancelación #" + folio(old.id),
+        action: "Solicitud de cancelación #" + folio(old),
         entityId: old.id,
         actorId: user.id,
         branchId,
@@ -73,7 +73,7 @@ export default function MyTickets({ user, branchId, print }) {
     (x) =>
       (!date || day(x.date) >= date) &&
       (!end || day(x.date) <= end) &&
-      matches(x.id, query),
+      matches(x, query),
   );
   return (
     <>

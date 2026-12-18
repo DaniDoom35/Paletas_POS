@@ -309,7 +309,10 @@ export default function StockGroups({ items, branch, user, load, q, sold }) {
                 <div>
                   <b>{m.flavor || "Sin clasificar"}</b>
                   <span>
-                    {m.reason} {m.saleId && "· #" + folio(m.saleId)}
+                    {m.reason}{" "}
+                    {m.saleId &&
+                      "· #" +
+                        folio({ id: m.saleId, ticketNumber: m.ticketNumber })}
                   </span>
                   <small>
                     {fmt(m.createdAt)} · {m.userName}

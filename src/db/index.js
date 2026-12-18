@@ -105,9 +105,68 @@ export async function ensureSeed() {
       days: [0, 1, 2, 3, 4, 5, 6],
     });
 }
-export async function loginPin(pin) {
+export const terminalKey = "terminal-access";
+export async function terminal() {
+  return (
+    (await db.deviceConfig.get(terminalKey)) || {
+      key: terminalKey,
+      branchId: "branch-centro",
+      requirePin: false,
+    }
+  );
+}
+export async function loginPin(
+  pin,
+  { branch, expected, supervisor = false } = {},
+) {
+  if (!/^[0-9]{4}$/.test(pin)) return null;
   const hash = await pinHash(pin);
-  return (await db.users.toArray()).find(
-    (u) => u.pinHash === hash && u.active && !u.deletedAt,
+  return db.transaction(
+    "rw",
+    db.deviceConfig,
+    db.branches,
+    db.users,
+    db.auditLogs,
+    async () => {
+      const config = await terminal(),
+        key = "pin-retries",
+        state = await db.deviceConfig.get(key);
+      if (state?.until > Date.now())
+        throw Error("Espera un minuto antes de volver a intentar.");
+      const store = await db.branches.get(config.branchId);
+      const found = (await db.users.toArray()).find(
+        (u) =>
+          u.active &&
+          !u.deletedAt &&
+          u.pinHash === hash &&
+          (!supervisor || ["owner", "branch_manager"].includes(u.role)) &&
+          (!expected || u.id === expected) &&
+          (u.role === "owner"
+            ? supervisor || !branch || expected === u.id
+            : store &&
+              store.active !== false &&
+              u.branchId === config.branchId &&
+              (!branch || branch === u.branchId)),
+      );
+      if (!found) {
+        const tries = (state?.tries || 0) + 1;
+        await db.deviceConfig.put({
+          key,
+          tries: tries >= 5 ? 0 : tries,
+          until: tries >= 5 ? Date.now() + 60000 : 0,
+        });
+        await db.auditLogs.add({
+          id: crypto.randomUUID(),
+          branchId: config.branchId,
+          actorId: "Sistema",
+          createdAt: new Date().toISOString(),
+          action: tries >= 5 ? "Acceso pausado · 60 s" : "Acceso rechazado",
+        });
+        return null;
+      }
+      await db.deviceConfig.delete(key);
+      const { pinHash: secret, ...safe } = found;
+      return safe;
+    },
   );
 }

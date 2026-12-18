@@ -8,7 +8,7 @@ import StockGroups, { group } from "./StockGroups";
 import React, { useState, useEffect } from "react";
 import { db } from "../db";
 import { adjust, catalog } from "../services/stock";
-import { folio } from "../services/drawer";
+import { folio, shiftLabel } from "../services/drawer";
 const stamp = (d) =>
   new Date(d).toLocaleString("es-MX", {
     dateStyle: "medium",
@@ -56,7 +56,7 @@ export default function Operations({ user, branch, branches, switchBranch }) {
       add(
         x.date,
         x.userId,
-        "Venta #" + folio(x.id),
+        "Venta #" + folio(x),
         x.paymentMethod + " · $" + x.total,
       );
       for (const a of x.actions || [])
@@ -65,7 +65,7 @@ export default function Operations({ user, branch, branches, switchBranch }) {
           a.actor,
           (a.kind === "cancel" ? "Cancelación" : "Cambio de pago") +
             " #" +
-            folio(x.id),
+            folio(x),
           a.before + " → " + a.after + " · " + a.reason,
         );
     }
@@ -73,7 +73,7 @@ export default function Operations({ user, branch, branches, switchBranch }) {
       add(
         x.startedAt,
         x.userId,
-        "Apertura #" + folio(x.id),
+        "Apertura · " + shiftLabel(x),
         "Fondo $" + x.openingCash,
       );
       for (const m of x.moves || [])
@@ -87,7 +87,7 @@ export default function Operations({ user, branch, branches, switchBranch }) {
         add(
           x.endedAt,
           x.userId,
-          "Corte #" + folio(x.id),
+          "Corte · " + shiftLabel(x),
           "Esperado $" +
             x.expected +
             " · Contado $" +
@@ -112,7 +112,9 @@ export default function Operations({ user, branch, branches, switchBranch }) {
           ? "Sabor " + x.flavorBefore + " → " + x.flavorAfter + " · "
           : "") +
           x.reason +
-          (x.saleId ? " #" + folio(x.saleId) : "") +
+          (x.saleId
+            ? " #" + folio({ id: x.saleId, ticketNumber: x.ticketNumber })
+            : "") +
           (x.trackStock ? "" : " · Control desactivado"),
       );
     for (const x of logs.filter(

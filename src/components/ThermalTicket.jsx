@@ -27,7 +27,7 @@ export default function ThermalTicket({ ticket }) {
       </span>
       {ticket.branchInfo && <span>{ticket.branchInfo}</span>}
       <hr />
-      <span>Folio {folio(ticket.id)}</span>
+      <span>Folio {folio(ticket)}</span>
       <span>
         {new Date(ticket.date).toLocaleString("es-MX", {
           year: "numeric",

@@ -1,5 +1,5 @@
 import { prefs, demo } from "../mode";
-import { matches, folio } from "../services/drawer";
+import { shiftLabel, matches, folio } from "../services/drawer";
 import { adjust } from "../services/stock";
 import EmployeeHistory from "./EmployeeHistory";
 import Tickets from "./Tickets";
@@ -17,6 +17,7 @@ export default function Audit({
   to,
   user,
   actor,
+  shiftList = [],
   status,
   load,
   b,
@@ -82,7 +83,7 @@ export default function Audit({
     [state, F] = useState("");
   const list = history.filter(
     (x) =>
-      matches(x.id, q) &&
+      matches(x, q) &&
       (state === "pending"
         ? x.cancelRequest?.status === "pending"
         : !state || (state === "cancelled") === !!x.cancelled),
@@ -144,7 +145,7 @@ export default function Audit({
             action:
               (kind === "cancel" ? "Autorización" : "Rechazo") +
               " de cancelación #" +
-              folio(old.id),
+              folio(old),
             note: reason,
           });
           if (kind === "reject") return;
@@ -217,7 +218,8 @@ export default function Audit({
           <option value="">Todos los turnos</option>
           {[...shifts].map(([id, x]) => (
             <option key={id} value={id}>
-              {x.userName} · {new Date(x.date).toLocaleString("es-MX")}
+              {x.userName} · {stores.get(x.branchId)} ·{" "}
+              {shiftLabel(shiftList.find((t) => t.id === id) || x)}
             </option>
           ))}
         </select>

@@ -534,3 +534,614 @@
     break-inside: avoid;
   }
 }
+@media screen {
+  .accessSettings {
+    margin: 10px 0;
+    padding: 12px;
+    border-radius: 14px;
+    background: #eef6f4;
+    color: #16433e;
+  }
+  .accessSettings summary,
+  .legacyRef summary {
+    cursor: pointer;
+    font-weight: 700;
+    padding: 8px;
+  }
+  .legacyRef {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    color: #53635d;
+  }
+  .accessSettings label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .accessSettings input[type="checkbox"] {
+    width: 24px;
+    min-height: 24px;
+    accent-color: #007267;
+  }
+  .operator,
+  .operatorPin {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #f1f7f6;
+    border-radius: 12px;
+    padding: 8px 12px;
+    flex-wrap: wrap;
+  }
+  .operator strong,
+  .operator small {
+    display: block;
+  }
+  .paybox .operator button {
+    background: #fff;
+    border: 1px solid #bad4cb;
+    min-height: 44px;
+    padding: 8px;
+    color: #00685c;
+    font-size: 15px;
+  }
+  .operatorPin input,
+  .login input[type="password"] {
+    letter-spacing: 0.45em;
+    text-align: center;
+    font-size: 22px;
+  }
+  .operatorPin input {
+    width: 145px;
+    border-radius: 10px;
+    padding: 8px;
+    border: 1px solid #8eb7ac;
+  }
+  .operatorPin small {
+    color: #a22;
+  }
+  .login label {
+    display: grid;
+    gap: 10px;
+    text-align: center;
+  }
+  .login small {
+    display: block;
+    color: #ad214d;
+  }
+}
+@media screen {
+  .saleDialog .saleTitle button {
+    width: auto !important;
+    min-width: 46px;
+    flex-shrink: 0;
+    padding: 9px !important;
+    display: grid;
+    place-items: center;
+  }
+  .saleDialog.productEditor,
+  .saleDialog.branchEditor {
+    width: min(640px, 96vw);
+    max-width: 96vw;
+  }
+  .saleDialog
+    :is(.correction, .incidentForm)
+    :is(input:not([type="checkbox"]), select, textarea) {
+    display: block;
+    width: 100%;
+    border: 1px solid #c8d9d6;
+    background: #fbfdfd;
+    padding: 11px;
+    border-radius: 12px;
+    min-height: 46px;
+    font: inherit;
+    color: #153733;
+  }
+  .productEditor .actionGroup,
+  .branchEditor .pinkBtn {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+  }
+  .productEditor .actionGroup {
+    background: white;
+    padding: 10px 0;
+  }
+  .stateTag,
+  .productEditor .stateTag {
+    display: inline-block;
+    width: fit-content;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 10px;
+    color: #a02e43;
+    background: #ffe3eb;
+    border: 1px solid #ebadba;
+  }
+  .stateTag[data-on="true"] {
+    color: #006452;
+    background: #d9f6e9;
+    border-color: #a7e3ce;
+  }
+  .branchCards,
+  .deals,
+  .artPicker > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
+    gap: 14px;
+    margin: 12px 0;
+  }
+  .branchCards > button,
+  .deals article,
+  .artPicker button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 9px;
+    align-items: center;
+    padding: 18px;
+    background: linear-gradient(130deg, #f3faf9, white);
+    color: #24403e;
+    border: 1px solid #cfe0dc;
+    border-radius: 18px;
+    text-align: left;
+    font-size: 15px;
+  }
+  .branchCards button > *:nth-child(n + 3),
+  .deals article > * {
+    grid-column: 1/-1;
+  }
+  .branchCards strong,
+  .deals strong {
+    font-size: 19px;
+  }
+  .branchCards footer,
+  .quickDeals {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .branchCards footer {
+    border-top: 1px solid #daebe5;
+    padding-top: 10px;
+  }
+  .flavorSettings section > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .flavorSettings button {
+    padding: 8px;
+    border-radius: 12px;
+    border: 1px solid #edb6c2;
+    background: #ffedf2;
+    color: #99233c;
+    font-weight: 700;
+  }
+  .flavorSettings button[aria-pressed="true"] {
+    background: #e7f7ed;
+    color: #006250;
+    border-color: #b9e7d4;
+  }
+  .flavorSettings small {
+    display: block;
+    font-weight: 500;
+  }
+  .flavors section button:disabled {
+    opacity: 0.68;
+    text-decoration: line-through;
+  }
+  .flavors section button:disabled small {
+    color: #ab2549;
+  }
+  .rail button.nav[title="Corte de caja"] {
+    background: linear-gradient(135deg, #e73b4b, #b21740) !important;
+    color: #fff !important;
+    box-shadow: 0 3px 12px #a01b3955;
+  }
+  .rail button.nav[title="Corte de caja"] * {
+    color: white !important;
+  }
+  .rail .nav {
+    transition:
+      background 0.15s,
+      transform 0.15s;
+  }
+  .rail .nav:active,
+  .tile:active,
+  .storeTabs button:active {
+    transform: scale(0.95);
+  }
+  @keyframes welcome {
+    from {
+      opacity: 0.6;
+      transform: scale(0.99);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes enterPanel {
+    from {
+      opacity: 0.5;
+      translate: 0 5px;
+    }
+    to {
+      opacity: 1;
+      translate: 0;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .app {
+      animation: welcome 0.24s ease-out;
+    }
+    .app .main > :not(header),
+    .rail .nav.active,
+    .storeTabs button[aria-pressed="true"],
+    dialog[open] .receiptBody {
+      animation: enterPanel 0.18s ease-out;
+    }
+  }
+  .app .stats .stat {
+    border: 1px solid #bfe8db;
+    background: linear-gradient(125deg, #d7f7ed, #f5fffa);
+    border-radius: 18px;
+  }
+  .app .stats .stat:nth-child(2) {
+    background: linear-gradient(125deg, #ffe1ec, #fff7fa);
+    border-color: #f0c4d3;
+  }
+  .app .stats .stat:nth-child(3) {
+    background: linear-gradient(125deg, #ffeac7, #fff9ef);
+    border-color: #f1d6ab;
+  }
+  .app .stats .stat:nth-child(4) {
+    background: linear-gradient(125deg, #e7e4ff, #f7f6ff);
+    border-color: #dcd5fa;
+  }
+  .app .stats .stat :is(span, small) {
+    color: #404353;
+    font-size: 14px;
+  }
+  .manager .method:nth-of-type(1) .bar i {
+    background: #0a9e84;
+  }
+  .manager .method:nth-of-type(2) .bar i {
+    background: #ed5782;
+  }
+  .manager .method:nth-of-type(3) .bar i {
+    background: #856ac7;
+  }
+  .artPicker summary {
+    cursor: pointer;
+    padding: 14px 0;
+    font-weight: 700;
+    color: #005d55;
+  }
+  .artPicker button {
+    grid-template-columns: 1fr;
+    background: #fff;
+    cursor: pointer;
+  }
+  .artPicker button[aria-pressed="true"] {
+    border: 2px solid #008574;
+    background: #effbf6;
+  }
+  .artPicker button > span {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .artPicker svg,
+  .app .foodIcon svg {
+    width: 42px;
+    height: 42px;
+  }
+  .app .tile .foodIcon {
+    padding: 3px;
+  }
+  .foodIcon svg.sticker {
+    filter: drop-shadow(1px 2px 0 #f79eb4);
+  }
+  .app .quickDeals {
+    min-height: 44px;
+    width: 100%;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 12px;
+    color: #8e2042;
+    background: #ffecf2;
+    cursor: pointer;
+    margin-bottom: 8px;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .quickDeals span {
+    margin-right: auto;
+  }
+  .offerEditor.dealForm {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: 14px;
+    align-items: end;
+  }
+  .offerChecks {
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .offerEditor .offerChecks label {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid #c5dad5;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .offerChecks label:has(:checked) {
+    background: #dcf6ef;
+  }
+  .offerEditor .offerChecks input {
+    width: 18px;
+    min-height: 0;
+    height: 18px;
+    accent-color: #007364;
+  }
+}
+@media screen {
+  .cutTickets .allTickets {
+    display: none;
+  }
+  dialog.saleDialog:is(.drawerBox, .cutDetail):has(.cutTickets) {
+    width: min(1120px, 96vw);
+    max-width: 96vw;
+    max-height: 95dvh;
+  }
+  .cutLayout:has(.cutTickets) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 20px;
+  }
+  .cutLayout > .cutInfo {
+    width: 100%;
+    min-width: 0;
+  }
+  .cutTickets {
+    min-width: 0;
+    padding: 12px;
+    background: #f4f8f8;
+    border: 1px solid #d8e5e2;
+    border-radius: 16px;
+    align-self: start;
+  }
+  .cutTickets h3 {
+    margin: 0 0 8px;
+  }
+  .cutTickets .saleList {
+    overflow: visible;
+    max-height: none;
+  }
+  .ticketFilters,
+  .pageCut {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ticketFilters :is(input, select) {
+    width: 50%;
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid #c4d9d5;
+    border-radius: 10px;
+    min-height: 44px;
+  }
+  .cutScroll {
+    max-height: min(34dvh, 415px);
+    overflow: auto;
+    margin: 8px 0;
+    border-radius: 10px;
+    background: white;
+  }
+  .cutScroll th {
+    position: sticky;
+    top: 0;
+    background: #e5f0ee;
+    z-index: 1;
+  }
+  .cutScroll tr {
+    cursor: pointer;
+  }
+  .cutScroll tr:hover {
+    background: #fff0f4;
+  }
+  .cutScroll td {
+    padding: 5px 6px;
+  }
+  .cutScroll button.cutRef {
+    color: #006b61;
+    font-weight: 800;
+    min-height: 0;
+    height: auto;
+    padding: 2px;
+    background: transparent;
+    border: 0;
+  }
+  .drawerBox > .receiptBody > .actionGroup,
+  .drawerBox > .receiptBody > .correction > .actionGroup {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    background: white;
+    padding: 12px 0;
+    border-top: 1px solid #dae8e4;
+  }
+  .drawerBox > .saleTitle,
+  .cutDetail > .saleTitle {
+    z-index: 5;
+  }
+  .drawerBox > .receiptBody > .actionGroup button {
+    flex: 1;
+    min-width: 110px;
+  }
+  .drawerBox > .receiptBody > .actionGroup button:nth-child(4) {
+    background: #c12649;
+    color: white;
+  }
+  .cutLayout .cutTable {
+    max-height: 40dvh;
+    overflow: auto;
+  }
+  .cutBrowser .saleDialog .salePair {
+    font-size: 15px;
+  }
+  @media (max-width: 830px) {
+    .cutLayout:has(.cutTickets) {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .cutScroll {
+      max-height: 200px;
+    }
+  }
+}
+@media print {
+  .cutBrowser {
+    display: none !important;
+  }
+  .cutTickets .allTickets {
+    display: block;
+  }
+  .cutTickets thead {
+    display: table-header-group;
+  }
+  .cutTickets tr {
+    break-inside: avoid;
+  }
+  dialog.drawerBox[open],
+  dialog.drawerBox[open] .receiptBody {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+  }
+}
+.cashGuide {
+  background: #e9f6f3;
+  color: #164339;
+  line-height: 1.5;
+  padding: 14px;
+  border-radius: 14px;
+}
+.drawerBox .correction select {
+  max-width: 100%;
+}
+@media screen {
+  .drawerBox .actionGroup button {
+    white-space: normal;
+  }
+}
+@media screen {
+  .app > .main {
+    height: 100dvh;
+    overflow-y: auto;
+    scroll-padding-top: 100px;
+    box-sizing: border-box;
+  }
+  .app > .main > header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #f2f7f6;
+    box-shadow: 0 5px 9px -8px #16404266;
+  }
+}
+.dayFields,
+.cashBand {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cashCheck {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+  min-width: 0;
+}
+.cashCheck p,
+.activity p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.cashCheck label,
+.dayFields label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  min-width: 0;
+}
+.dayFields > * {
+  flex: 1 1 125px;
+  min-width: 0;
+}
+.dayFields.coins {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+}
+.cashBand {
+  justify-content: space-between;
+  color: #085c52;
+  padding: 14px;
+  background: #e0f5ed;
+  border-radius: 12px;
+}
+.cashBand[data-gap="true"] {
+  background: #fff1d8;
+  color: #8c4010;
+}
+.cashCheck :is(input, select),
+.activity .dayFields :is(input, select) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #cbdedb;
+  border-radius: 10px;
+  min-height: 46px;
+  background: white;
+}
+.cashCheck button,
+.activity .dayFields button {
+  background: #08796c;
+  border-radius: 11px;
+  color: white;
+  min-height: 46px;
+  padding: 8px;
+  font-weight: 650;
+}
+.cashCheck button[aria-pressed="false"] {
+  background: #edf4f3;
+  color: #164643;
+}
+.cashCheck button:disabled {
+  opacity: 0.5;
+}
+.activity .dayFields {
+  margin: 14px 0;
+}
+@media screen and (max-width: 700px) {
+  .app > .main {
+    max-height: 100dvh;
+    min-height: 0;
+  }
+}

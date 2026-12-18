@@ -1,5 +1,6 @@
 import { fault } from "../services/log.js";
-import { folio } from "../services/drawer";
+import { OperatorNote } from "./AccessSettings";
+import { original, folio } from "../services/drawer";
 import React, { useRef, useState } from "react";
 import {
   ChevronRight,
@@ -26,6 +27,7 @@ export default function Tickets({
   copy,
   names,
   request,
+  renderList,
 }) {
   const modal = useRef(),
     [x, set] = useState(null),
@@ -62,30 +64,32 @@ export default function Tickets({
       {!sales.length && (
         <p className="noSales">No hay tickets con estos filtros.</p>
       )}
-      {sales.map((s) => (
-        <button className="saleRow" key={s.id} onClick={() => open(s)}>
-          <span>
-            <b>#{folio(s.id)}</b>
-            <small>{stamp(s.date)}</small>
-          </span>
-          {!copy && (
-            <span>
-              {s.userName}
-              <small>{s.branchName || stores?.get(s.branchId)}</small>
-            </span>
-          )}
-          <span className="way">{s.paymentMethod}</span>
-          <span className={s.cancelled ? "badge void" : "badge"}>
-            {s.cancelled
-              ? "Cancelado"
-              : s.cancelRequest?.status === "pending"
-                ? "Por revisar"
-                : "Cobrado"}
-          </span>
-          <strong>{mx(s.total)}</strong>
-          <ChevronRight size={18} />
-        </button>
-      ))}
+      {renderList
+        ? renderList(open)
+        : sales.map((s) => (
+            <button className="saleRow" key={s.id} onClick={() => open(s)}>
+              <span>
+                <b>#{folio(s)}</b>
+                <small>{stamp(s.date)}</small>
+              </span>
+              {!copy && (
+                <span>
+                  {s.userName}
+                  <small>{s.branchName || stores?.get(s.branchId)}</small>
+                </span>
+              )}
+              <span className="way">{s.paymentMethod}</span>
+              <span className={s.cancelled ? "badge void" : "badge"}>
+                {s.cancelled
+                  ? "Cancelado"
+                  : s.cancelRequest?.status === "pending"
+                    ? "Por revisar"
+                    : "Cobrado"}
+              </span>
+              <strong>{mx(s.total)}</strong>
+              <ChevronRight size={18} />
+            </button>
+          ))}
       <dialog
         className="saleDialog"
         aria-label="Detalle del ticket"
@@ -96,7 +100,7 @@ export default function Tickets({
           <>
             <div className="saleTitle">
               <ReceiptText />
-              <h2>Ticket #{folio(x.id)}</h2>
+              <h2>Ticket #{folio(x)}</h2>
               <button
                 disabled={busy}
                 aria-label="Cerrar ticket"
@@ -118,6 +122,11 @@ export default function Tickets({
                 <b>{x.cancelled ? "Cancelado" : x.paymentMethod}</b>
               </div>
               {x.branchInfo && <p>{x.branchInfo}</p>}
+              <details className="legacyRef">
+                <summary>Referencia original</summary>
+                {original(x.id)} · {x.id}
+              </details>
+              {correct && x.local && <OperatorNote key={x.id} sale={x} />}
               <div className="soldItems">
                 {x.items.map((i, j) => (
                   <div className="salePair" key={j}>

@@ -12,7 +12,6 @@ try {
     nav = (t) => click('[title="' + t + '"]');
   async function login(pin) {
     await p.fill(".login input", pin);
-    await click(".login button");
     await p.waitForSelector(".basket");
   }
   await p.goto("http://localhost:4173/?demo=1");

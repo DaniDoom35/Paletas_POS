@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { db } from "../db";
 import { fault } from "../services/log";
-import { folio } from "../services/drawer";
+import { shiftLabel } from "../services/drawer";
 import Tickets from "./Tickets";
 import { loadSales } from "../services/loadSales";
 export default function StaffRecord({ actor, u, load, bs }) {
@@ -36,7 +36,7 @@ export default function StaffRecord({ actor, u, load, bs }) {
         rows.push([
           t.startedAt,
           "Cortes",
-          "Apertura #" + folio(t.id) + " · $" + t.openingCash,
+          "Apertura · " + shiftLabel(t) + " · $" + t.openingCash,
         ]);
         for (const m of t.moves || [])
           rows.push([
@@ -48,8 +48,8 @@ export default function StaffRecord({ actor, u, load, bs }) {
           rows.push([
             t.endedAt,
             "Cortes",
-            "Cierre #" +
-              folio(t.id) +
+            "Cierre · " +
+              shiftLabel(t) +
               " · Contado $" +
               t.countedCash +
               " · Diferencia $" +

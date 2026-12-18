@@ -9,7 +9,6 @@ try {
   p.setDefaultTimeout(4000);
   await p.goto("http://localhost:4173");
   await p.fill(".login input", "1234");
-  await p.click(".login button");
   for (const show of [true, false]) {
     await p.evaluate(() => {
       window.print = () => (window.requested = true);
@@ -38,6 +37,7 @@ try {
         /Malteada Leche \/ Chocolate/,
       );
     await p.reload();
+    await p.fill(".login input", "1234");
   }
   console.log("PASS");
 } finally {

@@ -10,7 +10,6 @@ try {
     timeout: 12000,
   });
   await page.locator("input").fill("9999");
-  await page.click("form button");
   await page.click('[title="Inventario"]');
   await page.click(".moveForm summary");
   await page.selectOption(".ops [name=id]", "menu-0");
@@ -53,7 +52,7 @@ try {
       ),
     );
     await page.locator(".basket .go").tap();
-    await page.getByText("$100", { exact: true }).tap();
+    await page.locator(".notes").getByText("$100", { exact: true }).tap();
     assert.deepEqual(
       await page.evaluate(() => [
         document.body.scrollWidth,
@@ -105,7 +104,6 @@ try {
   async function login(pin) {
     await page.click(".logoutButton");
     await page.fill(".login input", pin);
-    await page.click(".login button");
     await page.waitForSelector(".basket");
   }
   await page.click('[title="Corte de caja"]');
@@ -120,7 +118,6 @@ try {
   await page.waitForSelector(".drawerBox .sendClose input");
   await page.click(".drawerBox .saleTitle button");
   await page.fill(".login input", "9999");
-  await page.click(".login button");
   await page.click('[title="Inventario"]');
   await page.waitForSelector("text=3 uds.");
   await page.click('[title="Caja"]');
@@ -138,13 +135,13 @@ try {
   await login("2345");
   await page.click('[title="Usuarios"]');
   await page.fill("[name=name]", "Prueba local");
-  await page.fill("[name=pin]", "67893");
+  await page.fill("[name=pin]", "6789");
   await page.click(".productForm button");
   await page.waitForSelector('.tr:has-text("Prueba local"):has-text("Centro")');
   await page.click('[title="Administración"]');
   assert.equal(await page.locator('[title="Catálogo"]').count(), 0);
   await page.fill("[name=counted]", "38.70");
-  await page.click("form.deskTools button");
+  await page.click(".cashCheck button[type=submit], .cashCheck button:not([type])");
   await page.waitForSelector("text=Diferencia $0.00");
   await page.click('[title="Reportes"]');
   await page.waitForSelector(".salesPanel");

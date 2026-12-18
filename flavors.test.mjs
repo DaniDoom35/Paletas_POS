@@ -9,7 +9,6 @@ try {
   p.setDefaultTimeout(3500);
   await p.goto("http://localhost:4173");
   await p.fill(".login input", "1234");
-  await p.click(".login button");
   const add = async (i) => p.locator(".tile").nth(i).tap();
   const pick = async (name) =>
     p.getByRole("button", { name, exact: true }).tap();

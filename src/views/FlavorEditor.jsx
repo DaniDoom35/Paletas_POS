@@ -154,13 +154,15 @@ export default function FlavorEditor({
               <div>
                 {names.split(",").map((name) => {
                   const key = group + " / " + name,
-                    n = counts.get(key);
+                    n = counts.get(key),
+                    blocked = item.blocked?.includes(key);
                   return (
                     <button
                       key={key}
                       disabled={
-                        available(item, key) <= (n || 0) &&
-                        !(replace && units[target]?.includes(key))
+                        blocked ||
+                        (available(item, key) <= (n || 0) &&
+                          !(replace && units[target]?.includes(key)))
                       }
                       style={{ "--fruit": color(name) }}
                       aria-label={key}
@@ -169,8 +171,12 @@ export default function FlavorEditor({
                       <i />
                       <span>
                         {name}
-                        {item.byFlavor?.[key] != null && (
-                          <small>{item.byFlavor[key]} disponibles</small>
+                        {blocked ? (
+                          <small>Agotado</small>
+                        ) : (
+                          item.byFlavor?.[key] != null && (
+                            <small>{item.byFlavor[key]} disponibles</small>
+                          )
                         )}
                       </span>
                       {n > 0 && <b>{n}</b>}

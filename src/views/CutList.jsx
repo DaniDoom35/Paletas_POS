@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import { Summary, ReviewCut } from "./Drawer";
 import SendClose from "./SendClose";
-import { folio } from "../services/drawer";
+import { shiftLabel } from "../services/drawer";
 export default function CutList({
   shifts,
   setShifts,
@@ -81,8 +81,16 @@ export default function CutList({
           }}
         >
           <span>
-            <b>#{folio(t.id)}</b>
-            <small>{new Date(t.endedAt).toLocaleString("es-MX")}</small>
+            <b>{shiftLabel(t)}</b>
+            <small>
+              Cierre ·{" "}
+              {new Date(t.endedAt).toLocaleString("es-MX", {
+                day: "numeric",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </small>
           </span>
           <span>
             {t.userName}

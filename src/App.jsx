@@ -1,3 +1,4 @@
+import { terminal } from "./db";
 import { fault } from "./services/log";
 import { prefs, demo } from "./mode";
 import Operations from "./views/Operations";
@@ -51,10 +52,11 @@ function Clock() {
   );
 }
 export default function App() {
-  const { user, login, logout, error } = useAuth(),
+  const { user, login, logout, error, busy } = useAuth(),
     [receipt, setReceipt] = useState(null),
     [store, setStore] = useState(""),
     [view, setView] = useState("cashier"),
+    [fixed, setFixed] = useState(""),
     [pin, setPin] = useState(""),
     [online, setOnline] = useState(navigator.onLine),
     [tick, setTick] = useState(0),
@@ -64,8 +66,12 @@ export default function App() {
       prefs.getItem("activeBranchId") || "branch-centro",
     );
   useEffect(() => {
-    db.branches.toArray().then(setBranches);
-  }, [view]);
+    const refresh = () => db.branches.toArray().then(setBranches);
+    refresh();
+    window.addEventListener("branch-change", refresh);
+    terminal().then((t) => setFixed(t.branchId));
+    return () => window.removeEventListener("branch-change", refresh);
+  }, [view, user]);
   useEffect(() => {
     const on = () => {
       setOnline(navigator.onLine);
@@ -97,24 +103,32 @@ export default function App() {
   if (!user)
     return (
       <div className="login">
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (await login(pin)) setPin("");
-          }}
-        >
-          <img src="/logo-michoacana.jpeg" />
-          <h1>Acceso al punto de venta</h1>
-          <p>Ingresa tu PIN de turno</p>
-          <input
-            autoFocus
-            inputMode="numeric"
-            maxLength="6"
-            placeholder="••••"
-            value={pin}
-            onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-          />
-          <button className="charge">Entrar</button>
+        <form onSubmit={(e) => e.preventDefault()}>
+          <img src="/logo-michoacana.jpeg" alt="La Michoacana" />
+          <h1>Acceso a caja</h1>
+          <p>Sucursal · {branches.find((b) => b.id === fixed)?.name}</p>
+          <label>
+            PIN de 4 dígitos
+            <input
+              aria-label="PIN de 4 dígitos"
+              autoFocus
+              autoComplete="off"
+              type="password"
+              inputMode="numeric"
+              readOnly={busy}
+              maxLength={4}
+              placeholder="••••"
+              value={pin}
+              onChange={async (e) => {
+                const value = e.target.value.replace(/[^0-9]/g, "");
+                setPin(value);
+                if (value.length === 4) {
+                  await login(value);
+                  setPin("");
+                }
+              }}
+            />
+          </label>
           <a href={demo ? "/" : "/?demo=1"}>
             {demo ? "Salir de la demo" : "Explorar con datos de ejemplo"}
           </a>
@@ -232,7 +246,7 @@ export default function App() {
           {demo ? "Salir demo" : "Probar demo"}
         </a>{" "}
       </aside>
-      <main className="main">
+      <main key={view} className="main">
         <header>
           <div className="heading">
             <img className="logo" src="/logo-michoacana.jpeg" />

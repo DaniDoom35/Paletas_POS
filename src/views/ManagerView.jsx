@@ -1,4 +1,5 @@
-import Tickets from "./Tickets";
+import { folio } from "../services/drawer";
+import { Activity, CashCheck } from "./Daily";
 import { StoreInfo } from "./StoreInfo";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
@@ -51,38 +52,13 @@ export default function ManagerView({ tick, navigate, store, setStore }) {
   const previous = checks
     .filter((x) => x.branchId === branch && x.date === date)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  async function reconcile(e) {
-    e.preventDefault();
-    if (!branch || !date) return;
-    const f = new FormData(e.currentTarget),
-      opening = Number(f.get("opening")),
-      counted = Number(f.get("counted")),
-      withdrawals = Number(f.get("withdrawals"));
-    const expected = opening + cash + Number(f.get("entries")) - withdrawals;
-    await db.auditLogs.add({
-      id: crypto.randomUUID(),
-      action: "cash.check",
-      actorId: user.id,
-      actor: user.name,
-      branchId: branch,
-      date,
-      createdAt: new Date().toISOString(),
-      entries: Number(f.get("entries")),
-      opening,
-      cash,
-      withdrawals,
-      counted,
-      expected,
-      note: f.get("note"),
-    });
-    R((x) => x + 1);
-  }
   function csv() {
     const content = [
-      "Fecha,Folio,Total,Pago,Estado",
+      "Fecha,Folio,ID,Total,Pago,Estado",
       ...rows.map((x) =>
         [
           x.date,
+          folio(x),
           x.id,
           x.total,
           x.paymentMethod,
@@ -179,63 +155,34 @@ export default function ManagerView({ tick, navigate, store, setStore }) {
             <p>Elige una sucursal para contar el efectivo.</p>
           ) : (
             <>
-              <p>
-                Ventas en efectivo {money(cash)} · Registro local de esta caja.
-                Incluye todas las ventas disponibles de la sucursal para el día
-                elegido. Compara el dinero contado con el esperado sin cerrar
-                turno. Captura manualmente las entradas adicionales y los
-                retiros del día, incluyendo cada resguardo una sola vez.
-              </p>
-              <form
-                className="deskTools"
+              <CashCheck
                 key={branch + date}
-                onSubmit={reconcile}
-              >
-                {[
-                  ["opening", "Fondo inicial"],
-                  ["entries", "Otras entradas"],
-                  ["withdrawals", "Retiros y gastos"],
-                  ["counted", "Efectivo contado"],
-                ].map(([key, label]) => (
-                  <label key={key}>
-                    {label}
-                    <input
-                      name={key}
-                      type="number"
-                      required
-                      min="0"
-                      step=".01"
-                      defaultValue={key === "counted" ? "" : 0}
-                    />
-                  </label>
-                ))}
-                <input name="note" placeholder="Observaciones" />
-                <button disabled={!date}>Guardar arqueo</button>
-              </form>
+                {...{ branch, date, cash, user, refresh }}
+                reload={() => R((x) => x + 1)}
+              />
               {previous.map((x) => (
                 <details key={x.id}>
                   <summary>
-                    {x.actor} ·{" "}
+                    {x.operator || "Sucursal"} · {x.actor} ·{" "}
                     {new Date(x.createdAt).toLocaleTimeString("es-MX")} ·
                     Diferencia {money(x.counted - x.expected)}
                   </summary>
                   Fondo {money(x.opening)} + ventas {money(x.cash)} + entradas{" "}
                   {money(x.entries || 0)} − retiros {money(x.withdrawals)} =
                   esperado {money(x.expected)} · Contado {money(x.counted)} ·{" "}
-                  {x.note}
+                  {x.note}{" "}
+                  {x.pieces &&
+                    Object.entries(x.pieces)
+                      .filter(([, n]) => n)
+                      .map(([d, n]) => n + " × " + money(d / 100))
+                      .join(" · ")}
                 </details>
               ))}
             </>
           )}
         </section>
       </div>
-      <section className="card">
-        <h3>Actividad del día</h3>
-        <Tickets
-          sales={rows.sort((a, b) => b.date.localeCompare(a.date))}
-          stores={names}
-        />
-      </section>
+      <Activity key={branch + date} rows={rows} names={names} />
     </div>
   );
 }

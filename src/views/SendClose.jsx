@@ -2,7 +2,7 @@ import { prefs, demo } from "../mode";
 import React, { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { db } from "../db";
-import { folio } from "../services/drawer";
+import { folio, shiftLabel, secured } from "../services/drawer";
 import { Mail } from "lucide-react";
 const mx = (n) =>
   Number(n || 0).toLocaleString("es-MX", {
@@ -21,7 +21,9 @@ export default function SendClose({ s, closedBy }) {
     const branch = (await db.branches.get(s.branchId))?.name || s.branchId;
     const subject =
       "Corte " +
-      folio(s.id) +
+      s.userName +
+      " · " +
+      shiftLabel(s) +
       " · " +
       branch +
       " · " +
@@ -48,7 +50,7 @@ export default function SendClose({ s, closedBy }) {
       ...(s.tickets || []).map(
         (t) =>
           "#" +
-          folio(t.id) +
+          folio(t) +
           " " +
           new Date(t.date).toLocaleString("es-MX") +
           " " +
@@ -56,7 +58,8 @@ export default function SendClose({ s, closedBy }) {
           " " +
           mx(t.total),
       ),
-      "Esperado: " + mx(s.expected),
+      "En resguardo: " + mx(secured(s)),
+      "Esperado en cajón: " + mx(s.expected),
       "Contado: " + mx(s.countedCash),
       "Diferencia: " + mx(s.difference),
       s.explanation || "",
@@ -67,7 +70,7 @@ export default function SendClose({ s, closedBy }) {
       id: crypto.randomUUID(),
       actorId: user.id,
       branchId: s.branchId,
-      action: "Borrador de corte #" + folio(s.id),
+      action: "Borrador de corte · " + s.userName + " · " + shiftLabel(s),
       entityId: s.id,
       createdAt: new Date().toISOString(),
     });

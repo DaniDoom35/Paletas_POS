@@ -1,8 +1,9 @@
 import { demo, prefs } from "../mode";
+import { QuickDeals } from "./Offers";
 import FlavorEditor from "./FlavorEditor";
 import { CashAlert } from "../CashLimit";
 import { record, fault } from "../services/log";
-import { folio } from "../services/drawer";
+import { nextTicket, folio } from "../services/drawer";
 import MyTickets from "./MyTickets";
 import { catalog, adjust, available } from "../services/stock";
 import { start } from "../services/drawer";
@@ -14,14 +15,13 @@ import {
   Delete,
   ArrowRight,
   ReceiptText,
-  Tag,
   Banknote,
   CreditCard,
   Landmark,
 } from "lucide-react";
 import Hold from "./Hold";
 import React, { useEffect, useState } from "react";
-import { db } from "../db";
+import { db, terminal, loginPin } from "../db";
 import { useAuth } from "../context/AuthContext";
 import { Search, Plus, Minus, Trash2, Check, ShoppingCart } from "lucide-react";
 import ThermalTicket from "../components/ThermalTicket";
@@ -30,12 +30,56 @@ const money = (n) =>
     n,
   );
 export default function CashierView({ tick, branchId }) {
-  const { user } = useAuth();
+  const { user, login, busy, error } = useAuth();
+  const [pinMode, promptPin] = useState(""),
+    [digits, digitPin] = useState(""),
+    [verified, verify] = useState(""),
+    [required, requirePin] = useState(false),
+    [checking, check] = useState(false),
+    [changing, change] = useState(false);
+  async function enterPin(e) {
+    const value = e.target.value.replace(/[^0-9]/g, "");
+    digitPin(value);
+    if (value.length !== 4) return;
+    check(true);
+    try {
+      if (pinMode === "switch") {
+        const incoming = await login(value, branchId);
+        if (!incoming) {
+          change(true);
+          return;
+        }
+        setLastTicket(null);
+        notify(null);
+        setUndo(null);
+        fail("");
+        verify(incoming.id);
+      } else {
+        if (!(await loginPin(value, { expected: user.id, branch: branchId }))) {
+          fail("PIN no válido para el cajero activo.");
+          return;
+        }
+        verify(user.id);
+        fail("");
+      }
+      promptPin("");
+      change(false);
+    } catch (err) {
+      fault("PIN en caja", err, branchId);
+      fail(err.message);
+    } finally {
+      digitPin("");
+      check(false);
+    }
+  }
   const previewKey = "receipt-preview:" + branchId + ":" + user.id;
   const [preview, setPreview] = useState(
     () => prefs.getItem(previewKey) === "yes",
   );
   const [visible, showReceipt] = useState(false);
+  useEffect(() => {
+    setPreview(prefs.getItem(previewKey) === "yes");
+  }, [previewKey]);
   function togglePreview() {
     const next = !preview;
     setPreview(next);
@@ -113,7 +157,7 @@ export default function CashierView({ tick, branchId }) {
     [printError, reportPrint] = useState(false);
   const lock = React.useRef(false);
   async function charge() {
-    if (!cart.length || lock.current) return;
+    if (!cart.length || lock.current || busy || checking || pinMode) return;
     lock.current = true;
     fail("");
     reportPrint(false);
@@ -131,17 +175,37 @@ export default function CashierView({ tick, branchId }) {
         ]
           .filter(Boolean)
           .join(" · ");
+      let ticketNumber;
       const id = crypto.randomUUID(),
         date = new Date().toISOString();
       await db.transaction(
         "rw",
         db.products,
+        db.users,
+        db.branches,
         db.sales,
         db.saleItems,
         db.shifts,
         db.deviceConfig,
         db.inventoryMovements,
         async () => {
+          const config = await terminal(),
+            staff = await db.users.get(user.id),
+            place = await db.branches.get(branchId);
+          if (
+            !staff?.active ||
+            staff.deletedAt ||
+            !place ||
+            place.active === false ||
+            staff.role !== user.role ||
+            (staff.role !== "owner" &&
+              (staff.branchId !== branchId || branchId !== config.branchId)) ||
+            JSON.parse(prefs.getItem("paletas-user") || "null")?.sessionId !==
+              user.sessionId
+          )
+            throw Error("Acceso de caja no válido. Vuelve a iniciar sesión.");
+          if (config.requirePin && verified !== user.id)
+            throw Error("Abre de nuevo el cobro y confirma tu PIN.");
           const tracked = new Map();
           for (const x of cart) {
             if (needsFlavor(x) && !x.flavor)
@@ -158,7 +222,10 @@ export default function CashierView({ tick, branchId }) {
             if (movement) tracked.set(x, movement);
           }
           const shift = await start(user, branchId);
+          ticketNumber = await nextTicket();
           await db.sales.add({
+            ticketNumber,
+            sessionId: user.sessionId,
             id,
             date,
             branchName,
@@ -195,6 +262,7 @@ export default function CashierView({ tick, branchId }) {
         },
       );
       const receipt = {
+        ticketNumber,
         id,
         branchName,
         branchInfo,
@@ -252,7 +320,7 @@ export default function CashierView({ tick, branchId }) {
             .catch((err) => fault("Logo del ticket", err, branchId));
         record(
           lastTicket.copy ? "Reimpresión solicitada" : "Impresión solicitada",
-          folio(lastTicket.id),
+          folio(lastTicket),
           branchId,
         );
         window.print();
@@ -342,14 +410,16 @@ export default function CashierView({ tick, branchId }) {
               </button>
             ))}
           </div>
-          {eligible
-            .filter((r) => products.some((p) => p.category === r.category))
-            .map((r) => (
-              <small className="saving" key={r.id}>
-                <Tag size={16} />
-                {r.name}
-              </small>
-            ))}
+          <QuickDeals
+            offers={offers}
+            rules={eligible.filter((r) =>
+              products.some(
+                (p) =>
+                  p.category === r.category &&
+                  (!r.productId || r.productId === p.id),
+              ),
+            )}
+          />
           <div className="tiles">
             {shown.map((p) => {
               const qty =
@@ -380,7 +450,7 @@ export default function CashierView({ tick, branchId }) {
           {success && (
             <div className="paidNotice" role="status">
               <div>
-                <b>✓ Venta registrada · #{folio(success.id)}</b>
+                <b>✓ Venta registrada · #{folio(success)}</b>
                 <strong>
                   {success.paymentMethod !== "Efectivo"
                     ? success.paymentMethod + " · " + money(success.total)
@@ -508,7 +578,13 @@ export default function CashierView({ tick, branchId }) {
             <button
               className="go"
               disabled={!count}
-              onClick={() => {
+              onClick={async () => {
+                const config = await terminal();
+                verify("");
+                promptPin(config.requirePin ? "verify" : "");
+                digitPin("");
+                change(false);
+                requirePin(!!config.requirePin);
                 setCash("");
                 fail("");
                 dialog.current.showModal();
@@ -518,6 +594,7 @@ export default function CashierView({ tick, branchId }) {
               <ArrowRight />
             </button>
             <MyTickets
+              key={user.id}
               user={user}
               branchId={branchId}
               print={setLastTicket}
@@ -556,6 +633,49 @@ export default function CashierView({ tick, branchId }) {
               <X />
             </button>
           </div>
+          <div className="operator">
+            <div>
+              <small>Cobra con el perfil de</small>
+              <strong>{user.name}</strong>
+            </div>
+            <button
+              type="button"
+              disabled={busy || checking}
+              onClick={() => {
+                fail("");
+                change(false);
+                digitPin("");
+                promptPin(
+                  pinMode === "switch" ? (required ? "verify" : "") : "switch",
+                );
+                verify("");
+              }}
+            >
+              {pinMode === "switch" ? "Volver" : "Cambiar cajero"}
+            </button>
+          </div>
+          {pinMode && (
+            <label className="operatorPin">
+              {pinMode === "switch"
+                ? "PIN del nuevo cajero · misma sucursal"
+                : "Confirma tu PIN"}
+              <input
+                key={pinMode}
+                autoFocus
+                autoComplete="off"
+                type="password"
+                maxLength={4}
+                inputMode="numeric"
+                value={digits}
+                readOnly={busy || checking}
+                onChange={enterPin}
+              />
+              {changing && error && <small role="alert">{error}</small>}
+            </label>
+          )}
+          {required && !pinMode && verified !== user.id && (
+            <button onClick={() => promptPin("verify")}>Confirmar PIN</button>
+          )}
           <div className="methods">
             {["Efectivo", "Tarjeta", "Transferencia"].map((m, i) => {
               const Icon = [Banknote, CreditCard, Landmark][i];
@@ -624,7 +744,12 @@ export default function CashierView({ tick, branchId }) {
           <button
             className="go"
             disabled={
-              !count || (payment === "Efectivo" && !(Number(cash) >= total))
+              busy ||
+              checking ||
+              !!pinMode ||
+              (required && verified !== user.id) ||
+              !count ||
+              (payment === "Efectivo" && !(Number(cash) >= total))
             }
             onClick={charge}
           >

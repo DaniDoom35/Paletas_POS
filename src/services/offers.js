@@ -1,8 +1,12 @@
 export function priceCart(cart, rules, branch, now = new Date()) {
   const gross = cart.reduce((n, p) => n + Math.round(p.price * 100) * p.qty, 0);
+  const day = now.toLocaleDateString("sv-SE");
   const eligible = rules.filter(
     (r) =>
       r.active &&
+      (!r.branchIds || r.branchIds.includes(branch)) &&
+      (!r.fromDay || day >= r.fromDay) &&
+      (!r.toDay || day <= r.toDay) &&
       (!r.branchId || r.branchId === branch) &&
       (!r.days?.length || r.days.includes(now.getDay())) &&
       (!r.startsAt || now >= new Date(r.startsAt)) &&
@@ -11,16 +15,22 @@ export function priceCart(cart, rules, branch, now = new Date()) {
   const offers = [];
   let saving = 0;
   for (const category of new Set(cart.map((p) => p.category))) {
-    const units = cart
-      .filter((p) => p.category === category)
-      .flatMap((p) => Array(p.qty).fill(Math.round(p.price * 100)))
-      .sort((a, b) => b - a);
+    const prices = (product) =>
+      cart
+        .filter(
+          (p) => p.category === category && (!product || p.id === product),
+        )
+        .flatMap((p) => Array(p.qty).fill(Math.round(p.price * 100)))
+        .sort((a, b) => b - a);
     let best = 0,
       winner;
-    for (const rule of eligible.filter(
-      (r) => r.category === category && !r.productId,
-    )) {
+    for (const rule of eligible.filter((r) => r.category === category)) {
+      const units = prices(rule.productId);
       let value = 0;
+      if (rule.type === "free" && Number.isInteger(rule.qty) && rule.qty >= 2) {
+        for (let i = rule.qty - 1; i < units.length; i += rule.qty)
+          value += units[i];
+      }
       if (rule.type === "percent")
         value = Math.round(
           (units.reduce((a, b) => a + b, 0) * rule.percent) / 100,

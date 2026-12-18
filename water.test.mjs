@@ -7,7 +7,6 @@ try {
   p.on("pageerror", (e) => console.log(e.message));
   await p.goto("http://localhost:4173/");
   await p.fill(".login input", "9999");
-  await p.click(".login button");
   const nav = (t) => p.click('[title="' + t + '"]');
   await nav("Inventario");
   await p.click(".moveForm summary");

@@ -1,22 +1,36 @@
 import { db } from "../db/index.js";
+export const flavorKey = (branch, p) =>
+  "availability:" +
+  branch +
+  ":" +
+  (p.category === "Helados"
+    ? "Helados"
+    : /^aguas? /i.test(p.variantName || p.name)
+      ? "Aguas"
+      : p.id);
 export const stockKey = (branch, id) => "stock:" + branch + ":" + id;
 export async function catalog(branch) {
   const products = (await db.products.toArray()).filter(
     (p) => !p.deletedAt && (!p.branchIds || p.branchIds.includes(branch)),
   );
+  const rules = await db.deviceConfig.bulkGet(
+    products.map((p) => flavorKey(branch, p)),
+  );
   const stocks = await db.deviceConfig.bulkGet(
     products.map((p) => stockKey(branch, p.id)),
   );
-  return products.map((p, i) =>
-    stocks[i]
-      ? {
-          ...p,
-          stock: stocks[i].stock,
-          byFlavor: stocks[i].byFlavor,
-          trackStock: stocks[i].trackStock,
-        }
-      : p,
-  );
+  return products
+    .map((raw, i) => ({ ...raw, blocked: rules[i]?.blocked || [] }))
+    .map((p, i) =>
+      stocks[i]
+        ? {
+            ...p,
+            stock: stocks[i].stock,
+            byFlavor: stocks[i].byFlavor,
+            trackStock: stocks[i].trackStock,
+          }
+        : p,
+    );
 }
 export async function adjust({
   branch,
@@ -40,6 +54,13 @@ export async function adjust({
         (saleId && p.active === false)))
   )
     throw Error("Producto no disponible");
+  if (saleId && !returning) {
+    const disabled =
+      (await db.deviceConfig.get(flavorKey(branch, p)))?.blocked || [];
+    const unavailable = flavor.split(" · ").find((f) => disabled.includes(f));
+    if (unavailable)
+      throw Error("Sabor agotado: " + unavailable + ". Edita el pedido.");
+  }
   const key = stockKey(branch, id);
   const before = (await db.deviceConfig.get(key)) || p;
   if (saleId && !returning && !before.trackStock) return false;
@@ -98,6 +119,15 @@ export async function describeMoves(moves) {
   const ids = [
     ...new Set(moves.filter((m) => m.saleId && !m.flavor).map((m) => m.saleId)),
   ];
+  const numbers = new Map(
+    (
+      await db.sales.bulkGet([
+        ...new Set(moves.map((m) => m.saleId).filter(Boolean)),
+      ])
+    )
+      .filter(Boolean)
+      .map((s) => [s.id, s.ticketNumber]),
+  );
   const lookup = new Map();
   for (const line of await db.saleItems.where("saleId").anyOf(ids).toArray()) {
     const key = line.saleId + ":" + line.productId;
@@ -108,6 +138,7 @@ export async function describeMoves(moves) {
     const options = lookup.get(m.saleId + ":" + m.productId);
     return {
       ...m,
+      ticketNumber: numbers.get(m.saleId),
       userName: m.userName || names.get(m.userId) || "Sin responsable",
       flavor: m.flavor || (options?.size === 1 ? [...options][0] : ""),
     };

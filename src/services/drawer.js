@@ -1,5 +1,28 @@
 import { db } from "../db/index.js";
-export const folio = (id) =>
+// The UUID stays authoritative. Allocate the display number in the sale transaction.
+export async function nextTicket() {
+  const key = "ticket-sequence";
+  const counter = (await db.deviceConfig.get(key)) || {
+    key,
+    prefix: 100 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900),
+    value: 0,
+  };
+  counter.value++;
+  await db.deviceConfig.put(counter);
+  return counter.prefix + "-" + String(counter.value).padStart(4, "0");
+}
+export function folio(value) {
+  if (typeof value === "string") return original(value);
+  if (value.ticketNumber) return value.ticketNumber;
+  const digits = String(
+    [...value.id].reduce(
+      (h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0,
+      2166136261,
+    ) % 100000000,
+  ).padStart(8, "0");
+  return digits.slice(0, 4) + "-" + digits.slice(4);
+}
+export const original = (id) =>
   id
     .replaceAll("-", "")
     .slice(0, 10)
@@ -7,7 +30,11 @@ export const folio = (id) =>
     .replace(/^(.{5})/, "$1-");
 export function matches(id, q) {
   const clean = (v) => v.toLowerCase().replace(/[-#\s]/g, "");
-  return clean(id).includes(clean(q));
+  const term = clean(q);
+  return (
+    clean(folio(id)).includes(term) ||
+    clean(typeof id === "string" ? id : id.id).includes(term)
+  );
 }
 export function current(user, branchId) {
   return db.shifts
@@ -52,7 +79,8 @@ export async function balance(s) {
     ) / 100;
   return {
     ...s,
-    tickets: rows.map(({ id, date, paymentMethod, total }) => ({
+    tickets: rows.map(({ id, date, paymentMethod, total, ticketNumber }) => ({
+      ticketNumber,
       id,
       date,
       paymentMethod,
@@ -67,3 +95,37 @@ export async function balance(s) {
     moves,
   };
 }
+export function shiftLabel(s) {
+  const d = new Date(s.startedAt || s.date);
+  return (
+    d.toLocaleDateString("es-MX", { day: "numeric", month: "short" }) +
+    " · " +
+    d.toLocaleTimeString("es-MX", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+  );
+}
+export function deposits(s) {
+  const moves = s?.moves || [];
+  return moves
+    .map((m, index) => ({ ...m, ref: m.id || "legacy-" + index }))
+    .filter(
+      (m) =>
+        m.type === "Resguardo" ||
+        (!m.type && m.amount < 0 && m.reason?.startsWith("Resguardo · ")),
+    )
+    .map((m) => ({
+      ...m,
+      remaining:
+        (-Math.round(m.amount * 100) -
+          moves
+            .filter((r) => r.returnOf === m.ref)
+            .reduce((n, r) => n + Math.round(r.amount * 100), 0)) /
+        100,
+    }))
+    .filter((m) => m.remaining > 0);
+}
+export const secured = (s) =>
+  deposits(s).reduce((n, m) => n + Math.round(m.remaining * 100), 0) / 100;

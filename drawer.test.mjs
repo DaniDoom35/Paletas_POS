@@ -7,12 +7,13 @@ try {
   p.on("pageerror", console.error);
   await p.goto("http://localhost:4173");
   await p.fill(".login input", "9999");
-  await p.click(".login button");
+  await p.click('[title="Catálogo"]');
+  await p.getByRole("button", { name: "Sucursales", exact: true }).click();
+  await p.click('.branchCards button:has-text("Centro")');
+  await p.fill(".branchEditor [name=limit]", "200");
+  await p.click(".branchEditor .pinkBtn");
   await p.click('[title="Corte de caja"]');
-  await p.click(".cashRules summary");
-  await p.fill(".cashRules input", "200");
-  await p.click(".cashRules button");
-  await p.waitForSelector(".cashRules small:has-text('guardada')");
+  assert.equal(await p.locator(".cashRules input").count(), 0);
   async function move(amount) {
     await p.fill(".drawerBox [name=amount]", String(amount));
     await p.click(".drawerBox form .pinkBtn");

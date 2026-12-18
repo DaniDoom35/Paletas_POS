@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { fault, record } from "./services/log";
+import { fault } from "./services/log";
 import { current, balance } from "./services/drawer";
 import React, { useEffect, useState } from "react";
 export const keyFor = (branch) => "drawer-limit:" + branch;
@@ -8,69 +8,29 @@ export async function exceeds(shift) {
   const cfg = await db.deviceConfig.get(keyFor(shift.branchId));
   return cfg?.amount > 0 && shift.expected >= cfg.amount;
 }
-export function CashLimit({ branchId, owner, shift }) {
-  const [limit, L] = useState(""),
-    [saved, S] = useState(0),
-    [msg, M] = useState("");
+export function CashLimit({ branchId, shift }) {
+  const [saved, S] = useState(0);
   useEffect(() => {
-    db.deviceConfig.get(keyFor(branchId)).then((c) => {
-      L(c?.amount || "");
-      S(c?.amount || 0);
-      M("");
-    });
-  }, [branchId]);
-  async function update(e) {
-    e.preventDefault();
-    try {
-      await db.deviceConfig.put({
-        key: keyFor(branchId),
-        amount: Number(limit),
-      });
-      window.dispatchEvent(new Event("drawer-change"));
-      S(Number(limit));
-      M("Preferencia guardada en esta caja");
-      await record(
-        "Límite de efectivo",
-        Number(limit) ? "$" + limit : "Desactivado",
-        branchId,
-      );
-    } catch (err) {
-      fault("Límite de efectivo", err, branchId);
-      M("No se pudo guardar");
-    }
-  }
+    db.deviceConfig.get(keyFor(branchId)).then((c) => S(c?.amount || 0));
+  }, [branchId, shift]);
   return (
     <div className="cashRules">
-      {saved > 0 && shift && !shift.endedAt && shift.expected >= saved && (
+      {saved > 0 && shift && shift.expected >= saved && (
         <p className="safeAlert">
           Límite alcanzado. Registra un resguardo cuando sea seguro.
         </p>
       )}
       <details>
-        <summary>¿Cuándo hago un resguardo o un corte?</summary>
+        <summary>¿Cómo manejar el efectivo?</summary>
         <p>
-          Resguardo retira efectivo y mantiene el turno abierto. Conserva cambio
-          suficiente y registra el dinero que entregues o guardes. El arqueo
-          compara el conteo físico con lo esperado. El cierre guarda el corte y
-          su diferencia.
+          Registra una entrada si agregas dinero y una salida si pagas un gasto.
+          Usa Resguardo al retirar excedentes sin cerrar turno. Conserva cambio
+          suficiente.
         </p>
-        {owner && (
-          <form onSubmit={update}>
-            <label>
-              Avisar al llegar a este importe en efectivo (MXN)
-              <input
-                type="number"
-                step=".01"
-                min="0"
-                placeholder="Sin límite"
-                value={limit}
-                onChange={(e) => L(e.target.value)}
-              />
-            </label>
-            <button>Guardar límite</button>
-            <small>{msg}</small>
-          </form>
-        )}
+        <p>
+          Al cerrar, cuenta el efectivo y registra el importe real. El arqueo lo
+          compara con lo esperado.
+        </p>
       </details>
     </div>
   );

@@ -8,7 +8,6 @@ try {
   await p.goto("http://localhost:4173");
   async function login(pin) {
     await p.fill(".login input", pin);
-    await p.click(".login button");
     await p.waitForSelector(".basket");
   }
   await login("1234");

@@ -1,3 +1,4 @@
+import { folio } from "../services/drawer";
 import CutList from "./CutList";
 
 import React, { useEffect, useState } from "react";
@@ -52,10 +53,10 @@ export default function ReportsView({ tick, store, chooseBranch }) {
     .reduce((a, x) => a + x.total, 0);
   function exportCsv() {
     const rowsCsv = [
-      "Sucursal,Fecha,Usuario,Turno,Ticket,Total,Metodo,Estado",
+      "Sucursal,Fecha,Usuario,Turno,Folio,Ticket,Total,Metodo,Estado",
       ...rows.map(
         (x) =>
-          `${b.find((y) => y.id === x.branchId)?.name || "Sin sucursal"},${x.date},${u.find((y) => y.id === x.userId)?.name || x.userName || ""},${x.shiftId || ""},${x.id},${x.total},${x.paymentMethod},${x.syncStatus}`,
+          `${b.find((y) => y.id === x.branchId)?.name || "Sin sucursal"},${x.date},${u.find((y) => y.id === x.userId)?.name || x.userName || ""},${x.shiftId || ""},${folio(x)},${x.id},${x.total},${x.paymentMethod},${x.syncStatus}`,
       ),
     ];
     const a = document.createElement("a");
@@ -166,7 +167,20 @@ export default function ReportsView({ tick, store, chooseBranch }) {
         </div>
       </div>
       {section === "Ventas" && (
-        <Audit {...{ s, branch, from, to, user, actor, status, load, b }} />
+        <Audit
+          {...{
+            s,
+            branch,
+            from,
+            to,
+            user,
+            actor,
+            status,
+            load,
+            b,
+            shiftList: shifts,
+          }}
+        />
       )}
       {section === "Cortes de caja" && (
         <section className="card">

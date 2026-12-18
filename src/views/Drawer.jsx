@@ -1,135 +1,120 @@
+import CutTickets from "./CutTickets";
 import { CashLimit } from "../CashLimit";
 import { fault } from "../services/log";
 import logo from "../../1.jpeg?inline";
 import { record } from "../services/log";
 import SendClose from "./SendClose";
-import { folio } from "../services/drawer";
+import { shiftLabel, secured, deposits } from "../services/drawer";
 import React, { useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Calculator, X, Printer } from "lucide-react";
-import { db } from "../db";
+import { db, loginPin } from "../db";
 import { current, start, balance } from "../services/drawer";
 const mx = (n) =>
   n.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 export function Summary({ s }) {
   return (
-    <div className="cutInfo">
-      <div className="cutBrand">
-        <img src={logo} alt="La Michoacana" />
-        <div>
-          <strong>La Michoacana Natural Prime</strong>
+    <div className="cutLayout">
+      <div className="cutInfo">
+        <div className="cutBrand">
+          <img src={logo} alt="La Michoacana" />
           <div>
-            {s.branchName} · Turno #{folio(s.id)}
-          </div>
-          <div>{s.userName}</div>
-        </div>
-      </div>
-      <div className="cutDates">
-        Apertura · {new Date(s.startedAt).toLocaleString("es-MX")}
-        {s.endedAt && (
-          <div>Cierre · {new Date(s.endedAt).toLocaleString("es-MX")}</div>
-        )}
-      </div>
-      <div className="cutTable">
-        {[
-          ["Ventas · " + s.count + " tickets", s.cash + s.card + s.transfer],
-          ["Fondo inicial", s.openingCash],
-          ["Ventas en efectivo", s.cash],
-          ["Tarjeta", s.card],
-          ["Transferencia", s.transfer],
-          ...(s.moves || []).map((m) => [
-            (m.type === "Resguardo"
-              ? "Salida · Resguardo"
-              : m.amount < 0
-                ? "Salida · Retiro"
-                : "Entrada") +
-              " · " +
-              new Date(m.date).toLocaleString("es-MX") +
-              " · " +
-              (m.reason || "").replace(/^Resguardo · /, ""),
-            m.amount,
-          ]),
-          ["Efectivo esperado", s.expected],
-          ["Efectivo contado", s.countedCash],
-          [
-            s.difference
-              ? s.difference < 0
-                ? "Faltante"
-                : "Sobrante"
-              : "Diferencia",
-            s.difference,
-          ],
-        ].map(
-          ([k, v], i) =>
-            v != null && (
-              <div
-                className={
-                  "salePair " +
-                  (k === "Efectivo esperado"
-                    ? "expected"
-                    : k === "Faltante" || k === "Sobrante"
-                      ? "variance"
-                      : "")
-                }
-                key={i}
-              >
-                {k}
-                <strong>{mx(v)}</strong>
-              </div>
-            ),
-        )}
-      </div>
-      {s.tickets?.length > 0 && (
-        <section className="cutTickets">
-          <h3>Tickets cobrados</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Folio y fecha</th>
-                <th>Pago</th>
-                <th>Total MXN</th>
-              </tr>
-            </thead>
-            <tbody>
-              {s.tickets.map((t) => (
-                <tr key={t.id}>
-                  <td>
-                    #{folio(t.id)}
-                    <small>
-                      {new Date(t.date).toLocaleString("es-MX", {
-                        hour12: false,
-                      })}
-                    </small>
-                  </td>
-                  <td>{t.paymentMethod}</td>
-                  <td>{mx(t.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-      {!!s.difference && (
-        <div className="cutWarning">
-          <b>
-            {s.review
-              ? "Revisado por " +
-                s.review.name +
-                " · " +
-                new Date(s.review.date).toLocaleString("es-MX")
-              : "Pendiente de revisión por gerencia"}
-          </b>
-          <div>{s.explanation}</div>
-          {s.review ? (
-            <div>{s.review.note}</div>
-          ) : (
+            <strong>La Michoacana Natural Prime</strong>
             <div>
-              Entrega el conteo real y los comprobantes al responsable. Conserva
-              la diferencia registrada.
+              {s.branchName} · {s.endedAt ? "Turno cerrado" : "Turno abierto"}
             </div>
+            <div>{s.userName}</div>
+          </div>
+        </div>
+        <div className="cutDates">
+          Apertura · {new Date(s.startedAt).toLocaleString("es-MX")}
+          {s.endedAt && (
+            <div>Cierre · {new Date(s.endedAt).toLocaleString("es-MX")}</div>
           )}
         </div>
-      )}
+        <div className="cutTable">
+          {[
+            ["Ventas · " + s.count + " tickets", s.cash + s.card + s.transfer],
+            ["Fondo inicial", s.openingCash],
+            ["Ventas en efectivo", s.cash],
+            ["Tarjeta", s.card],
+            ["Transferencia", s.transfer],
+            ...(s.moves || []).map((m) => [
+              (m.type === "Resguardo"
+                ? "Salida · Resguardo"
+                : m.returnOf
+                  ? "Entrada · Reintegro"
+                  : m.amount < 0
+                    ? "Salida · Retiro"
+                    : "Entrada") +
+                " · " +
+                new Date(m.date).toLocaleString("es-MX") +
+                " · " +
+                (m.reason || "").replace(/^Resguardo · /, ""),
+              m.amount,
+            ]),
+            ["Efectivo esperado en cajón", s.expected],
+            ...(secured(s) > 0
+              ? [
+                  ["En resguardo", secured(s)],
+                  [
+                    "Total esperado · Cajón + resguardo",
+                    Math.round((s.expected + secured(s)) * 100) / 100,
+                  ],
+                ]
+              : []),
+            ["Efectivo contado", s.countedCash],
+            [
+              s.difference
+                ? s.difference < 0
+                  ? "Faltante"
+                  : "Sobrante"
+                : "Diferencia",
+              s.difference,
+            ],
+          ].map(
+            ([k, v], i) =>
+              v != null && (
+                <div
+                  className={
+                    "salePair " +
+                    (k === "Efectivo esperado en cajón"
+                      ? "expected"
+                      : k === "Faltante" || k === "Sobrante"
+                        ? "variance"
+                        : "")
+                  }
+                  key={i}
+                >
+                  {k}
+                  <strong>{mx(v)}</strong>
+                </div>
+              ),
+          )}
+        </div>
+        {!!s.difference && (
+          <div className="cutWarning">
+            <b>
+              {s.review
+                ? "Revisado por " +
+                  s.review.name +
+                  " · " +
+                  new Date(s.review.date).toLocaleString("es-MX")
+                : "Pendiente de revisión por gerencia"}
+            </b>
+            <div>{s.explanation}</div>
+            {s.review ? (
+              <div>{s.review.note}</div>
+            ) : (
+              <div>
+                Entrega el conteo real y los comprobantes al responsable.
+                Conserva la diferencia registrada.
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {s.tickets?.length > 0 && <CutTickets key={s.id} s={s} />}
     </div>
   );
 }
@@ -147,6 +132,8 @@ export default function Drawer({
     [error, E] = useState(""),
     [busy, B] = useState(false);
   const [counted, setCounted] = useState("");
+  const safe = secured(s),
+    reintegrating = mode === "Reintegrar";
   const diff =
     mode === "Cerrar turno" && counted !== ""
       ? Math.round((Number(counted) - s.expected) * 100) / 100
@@ -174,6 +161,19 @@ export default function Drawer({
     try {
       if (!Number.isFinite(amount) || amount < 0)
         throw Error("Cantidad inválida");
+      let authorized;
+      if (reintegrating) {
+        const pin = f.get("approval");
+        e.target.elements.approval.value = "";
+        authorized = await loginPin(pin, {
+          branch: branchId,
+          supervisor: true,
+        });
+        if (!authorized)
+          throw Error(
+            "Se requiere el PIN del gerente de esta sucursal o del dueño.",
+          );
+      }
       const result = await db.transaction(
         "rw",
         db.shifts,
@@ -186,7 +186,10 @@ export default function Drawer({
             );
           if (!old) return balance(await start(user, branchId, amount));
           const live = await balance(old);
-          if (live.expected !== s.expected)
+          if (
+            live.expected !== s.expected ||
+            live.moves.length !== s.moves.length
+          )
             throw Error("Cambió el saldo. Vuelve a abrir el corte.");
           if (mode === "Cerrar turno") {
             if (document.querySelector(".basket .entry"))
@@ -211,13 +214,35 @@ export default function Drawer({
           if (!reason) throw Error("Escribe el motivo.");
           if (["Retiro", "Resguardo"].includes(mode) && amount > live.expected)
             throw Error("El retiro supera el saldo.");
+          const source = reintegrating
+            ? deposits(live).find((m) => m.ref === f.get("source"))
+            : null;
+          if (
+            reintegrating &&
+            (!source || amount <= 0 || amount > source.remaining)
+          )
+            throw Error("Revisa el saldo del resguardo.");
           const updated = {
             ...old,
             moves: [
               ...live.moves,
               {
+                id: crypto.randomUUID(),
                 type: mode,
-                reason: mode === "Resguardo" ? "Resguardo · " + reason : reason,
+                ...(source
+                  ? {
+                      returnOf: source.ref,
+                      approvedBy: authorized.id,
+                      approvedName: authorized.name,
+                    }
+                  : {}),
+                reason: source
+                  ? reason +
+                    " · Resguardo de " +
+                    new Date(source.date).toLocaleTimeString("es-MX") +
+                    " · Autorizó " +
+                    authorized.name
+                  : reason,
                 amount: ["Retiro", "Resguardo"].includes(mode)
                   ? -amount
                   : amount,
@@ -301,7 +326,7 @@ export default function Drawer({
             {mode !== "Cerrar turno" && (
               <CashLimit
                 branchId={branchId}
-                owner={user.role === "owner"}
+
                 shift={s}
               />
             )}
@@ -313,9 +338,65 @@ export default function Drawer({
                 onSubmit={submit}
               >
                 <h3>{mode === "Cerrar turno" ? "Conteo final" : mode}</h3>
+                {mode === "Cerrar turno" && (
+                  <div className="cashGuide">
+                    Cuenta solo el dinero físico del cajón.
+                    {safe > 0 && (
+                      <b>
+                        {" "}
+                        Los {mx(safe)} en resguardo se registraron por separado.
+                        No los sumes otra vez.
+                      </b>
+                    )}
+                  </div>
+                )}
+                {mode === "Resguardo" && (
+                  <div className="cashGuide">
+                    Aparta el efectivo y registra a quién lo entregaste o dónde
+                    quedó. Conserva cambio para seguir vendiendo.
+                    {counted !== "" && Number(counted) <= s.expected && (
+                      <b>
+                        {" "}
+                        Quedarán {mx(s.expected - Number(counted))} en el cajón.
+                      </b>
+                    )}
+                  </div>
+                )}
+                {reintegrating && (
+                  <>
+                    <div className="cashGuide">
+                      Solo si el dinero volvió al cajón o registraste una salida
+                      por error. El movimiento original se conserva.
+                    </div>
+                    <label>
+                      Resguardo de origen
+                      <select name="source" required>
+                        {deposits(s).map((m) => (
+                          <option key={m.ref} value={m.ref}>
+                            {new Date(m.date).toLocaleTimeString("es-MX")} ·{" "}
+                            {mx(m.remaining)} · {m.reason}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      PIN de gerente o dueño
+                      <input
+                        type="password"
+                        name="approval"
+                        inputMode="numeric"
+                        required
+                        maxLength="4"
+                        pattern="[0-9]{4}"
+                        autoComplete="off"
+                      />
+                    </label>
+                  </>
+                )}
+
                 <label>
                   {mode === "Cerrar turno"
-                    ? "Efectivo contado"
+                    ? "Efectivo contado en el cajón"
                     : s
                       ? "Importe"
                       : "Fondo inicial"}
@@ -372,24 +453,32 @@ export default function Drawer({
             ) : (
               <div className="actionGroup">
                 {!s?.endedAt &&
-                  ["Entrada", "Retiro", "Resguardo", "Cerrar turno"].map(
-                    (m) => (
-                      <button
-                        key={m}
-                        onClick={() => {
-                          E("");
-                          setCounted("");
-                          M(m);
-                        }}
-                      >
-                        {m}
-                      </button>
-                    ),
-                  )}
+                  [
+                    "Entrada",
+                    "Retiro",
+                    "Resguardo",
+                    "Cerrar turno",
+                    ...(safe > 0 ? ["Reintegrar"] : []),
+                  ].map((m) => (
+                    <button
+                      key={m}
+                      onClick={() => {
+                        E("");
+                        setCounted("");
+                        M(m);
+                      }}
+                    >
+                      {m}
+                    </button>
+                  ))}
                 <button
                   className="pinkBtn"
                   onClick={() => {
-                    record("Impresión de turno", folio(s.id), branchId);
+                    record(
+                      "Impresión de turno",
+                      s.userName + " · " + shiftLabel(s),
+                      branchId,
+                    );
                     window.print();
                   }}
                 >
@@ -424,7 +513,12 @@ export function ClosedReceipt({ s, user, close }) {
         <div className="actionGroup">
           <button
             onClick={() => {
-              record("Impresión de corte", folio(s.id), s.branchId, user.id);
+              record(
+                "Impresión de corte",
+                s.userName + " · " + shiftLabel(s),
+                s.branchId,
+                user.id,
+              );
               window.print();
             }}
           >
@@ -478,7 +572,7 @@ export function ReviewCut({ s, actor, update }) {
             id: crypto.randomUUID(),
             branchId: old.branchId,
             actorId: actor.id,
-            action: "Revisión de corte #" + folio(old.id),
+            action: "Revisión de corte · " + shiftLabel(old),
             entityId: old.id,
             note,
             createdAt: review.date,

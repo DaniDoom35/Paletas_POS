@@ -1,4 +1,6 @@
 import { prefs, demo } from "../mode";
+import { AccessSettings, ResetPin } from "./AccessSettings";
+import { BranchCards } from "./BranchCards";
 import StaffRecord from "./StaffRecord";
 import Products from "./Products";
 import Offers from "./Offers";
@@ -28,29 +30,12 @@ export default function AdminCatalogView({ staff = false }) {
     load();
   }, []);
   const branches = bs.filter((x) => x.active !== false);
-  async function branch(e) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget),
-      b = {
-        id: uid(),
-        name: f.get("name"),
-        address: f.get("address"),
-        lowStock: +f.get("lowStock") || 8,
-        active: true,
-      };
-    await db.branches.add(b);
-    await queueSync("branches", b);
-    await audit("branch.create", b.id, b);
-    e.target.reset();
-    setMsg("Sucursal creada");
-    load();
-  }
   async function userAdd(e) {
     e.preventDefault();
     const f = new FormData(e.currentTarget),
       pin = String(f.get("pin"));
-    if (!/^\d{4,6}$/.test(pin)) {
-      setMsg("El PIN debe tener 4 a 6 dígitos");
+    if (!/^\d{4}$/.test(pin)) {
+      setMsg("El PIN debe tener 4 dígitos");
       return;
     }
     const bytes = new TextEncoder().encode(pin),
@@ -135,7 +120,7 @@ export default function AdminCatalogView({ staff = false }) {
           </div>
         )}
         {tab === "Promociones" && user.role === "owner" && (
-          <Offers products={ps} />
+          <Offers branches={branches} products={ps} />
         )}
         {msg && <p className="notice">{msg}</p>}
         {tab === "Productos" && (
@@ -145,43 +130,13 @@ export default function AdminCatalogView({ staff = false }) {
             <Products {...{ ps, bs, user, load }} />
           </>
         )}
-        {tab === "Sucursales" && (
-          <>
-            <h3>Sucursales</h3>
-            {user.role === "owner" && (
-              <form className="productForm" onSubmit={branch}>
-                <input required name="name" placeholder="Nombre de sucursal" />
-                <input name="address" placeholder="Dirección" />
-                <input
-                  name="lowStock"
-                  type="number"
-                  placeholder="Umbral stock bajo"
-                />
-                <button className="export">Nueva sucursal</button>
-              </form>
-            )}
-            <div className="table">
-              {bs.map((b) => (
-                <div className="tr" key={b.id}>
-                  <span>{b.name}</span>
-                  <span>{b.address}</span>
-                  <span>
-                    Umbral {b.lowStock || 8} ·{" "}
-                    {b.active === false ? "Inactiva" : "Activa"}
-                  </span>
-                  {user.role === "owner" && (
-                    <button onClick={() => toggle("branches", b)}>
-                      {b.active === false ? "Activar" : "Desactivar"}
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </>
+        {tab === "Sucursales" && user.role === "owner" && (
+          <BranchCards {...{ bs, user, load }} />
         )}
         {tab === "Usuarios" && (
           <>
-            <h3>Alta de personal · PIN de 4–6 dígitos</h3>
+            <AccessSettings user={user} branches={bs} />
+            <h3>Alta de personal · PIN de 4 dígitos</h3>
             {(user.role === "owner" || user.role === "branch_manager") && (
               <form className="productForm" onSubmit={userAdd}>
                 <input required name="name" placeholder="Nombre" />
@@ -195,9 +150,10 @@ export default function AdminCatalogView({ staff = false }) {
                   name="pin"
                   type="password"
                   minLength="4"
-                  maxLength="6"
+                  maxLength="4"
+                  pattern="[0-9]{4}"
                   inputMode="numeric"
-                  placeholder="PIN numérico"
+                  placeholder="PIN de 4 dígitos"
                 />
                 {user.role === "owner" ? (
                   <>
@@ -260,6 +216,7 @@ export default function AdminCatalogView({ staff = false }) {
                       {bs.find((b) => b.id === u.branchId)?.name || "Global"} ·{" "}
                       {u.active === false ? "Inactivo" : "Activo"}
                     </span>
+                    <ResetPin actor={user} u={u} />
                     <StaffRecord {...{ actor: user, u, load, bs }} />
                     {!u.deletedAt &&
                       user.role === "owner" &&
