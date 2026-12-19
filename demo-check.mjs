@@ -24,8 +24,7 @@ try {
   assert.equal(await p.locator(".profile").count(), 6);
   await p.screenshot({ path: "users.png" });
   await nav("Inventario");
-  await p.waitForSelector(".groups summary");
-  await p.click(".groups summary");
+  await p.waitForSelector(".stockTile");
   await p.screenshot({ path: "stock.png" });
   await p.click("text=Nuevo producto");
   await p.fill(".ops dialog[open] [name=name]", "Helado 4 bolas");

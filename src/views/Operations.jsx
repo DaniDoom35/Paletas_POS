@@ -24,12 +24,17 @@ export default function Operations({ user, branch, branches }) {
   const entryModal = useRef(null);
   const [entrySession, setEntrySession] = useState(0);
   const [selected, P] = useState("");
+  const [entryOptions, setEntryOptions] = useState({});
   const [status, setStatus] = useState("all");
+  const [supplies, setSupplies] = useState(false);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const currentBranch = branches.find((b) => b.id === branch);
   const minimum = currentBranch?.lowStock ?? 8;
-  const active = items.filter((x) => x.active !== false);
+  const visibleItems = items.filter(
+    (x) => Boolean(x.inventoryOnly) === supplies,
+  );
+  const active = visibleItems.filter((x) => x.active !== false);
   const counted = active.filter((x) => x.trackStock);
   const low = counted.filter((x) => stockStatus(x, minimum) === "low");
   const empty = counted.filter((x) => stockStatus(x, minimum) === "empty");
@@ -73,8 +78,9 @@ export default function Operations({ user, branch, branches }) {
       alive = false;
     };
   }, [branch, revision]);
-  function openEntry(productId = "") {
+  function openEntry(productId = "", options = {}) {
     P(productId);
+    setEntryOptions(options);
     setEntrySession((value) => value + 1);
     M("");
   }
@@ -100,7 +106,11 @@ export default function Operations({ user, branch, branches }) {
             ]}
           />
           <div>
-            <b>Con existencias suficientes</b>
+            <b>
+              {supplies
+                ? "Insumos con existencias suficientes"
+                : "Con existencias suficientes"}
+            </b>
             <small>
               {loading
                 ? "Consultando existencias"
@@ -108,8 +118,10 @@ export default function Operations({ user, branch, branches }) {
                   ? ready +
                     " de " +
                     counted.length +
-                    " presentaciones con conteo"
-                  : "Sin presentaciones con conteo"}
+                    (supplies
+                      ? " insumos con conteo"
+                      : " presentaciones con conteo")
+                  : "Sin artículos con conteo"}
             </small>
           </div>
         </div>
@@ -118,9 +130,11 @@ export default function Operations({ user, branch, branches }) {
         {[
           {
             Icon: Package,
-            label: "Unidades en existencia",
-            count: units,
-            hint: counted.length + " presentaciones con conteo",
+            label: supplies ? "Insumos con conteo" : "Unidades en existencia",
+            count: supplies ? counted.length : units,
+            hint: supplies
+              ? active.length + " insumos activos"
+              : counted.length + " presentaciones con conteo",
             key: "tracked",
             value: counted.length,
             base: active.length,
@@ -131,9 +145,11 @@ export default function Operations({ user, branch, branches }) {
             Icon: CircleAlert,
             label: "Existencias bajas",
             count: low.length,
-            hint: minimum
-              ? "De 1 a " + minimum + " unidades"
-              : "Mínimo de sucursal en 0",
+            hint: supplies
+              ? "Según el mínimo del insumo"
+              : minimum
+                ? "De 1 a " + minimum + " unidades"
+                : "Mínimo de sucursal en 0",
             key: "low",
             value: low.length,
             base: counted.length,
@@ -144,7 +160,9 @@ export default function Operations({ user, branch, branches }) {
             Icon: PackageX,
             label: "Agotadas",
             count: empty.length,
-            hint: "Presentaciones sin unidades",
+            hint: supplies
+              ? "Insumos sin existencias"
+              : "Presentaciones sin unidades",
             key: "empty",
             value: empty.length,
             base: counted.length,
@@ -153,7 +171,7 @@ export default function Operations({ user, branch, branches }) {
           },
           {
             Icon: ClipboardCheck,
-            label: "Solo ventas",
+            label: supplies ? "Sin conteo" : "Solo ventas",
             count: active.length - counted.length,
             hint: "Sin control físico",
             key: "sales",
@@ -192,16 +210,20 @@ export default function Operations({ user, branch, branches }) {
       </div>
       <section className="card ops operationPanel">
         <div className="operationPanelHeading">
-          <h3>Productos y presentaciones</h3>
+          <h3>
+            {supplies ? "Insumos de la sucursal" : "Productos y presentaciones"}
+          </h3>
           <span>
-            Las ventas se registran aunque el producto esté sin conteo.
+            {supplies
+              ? "Materiales de uso interno."
+              : "Las ventas se registran aunque el producto esté sin conteo."}
           </span>
         </div>
         <button
           type="button"
           className="operationExport"
-          disabled={!items.length}
-          onClick={() => openEntry()}
+          disabled={!visibleItems.length}
+          onClick={() => openEntry(visibleItems[0]?.id)}
         >
           <Plus size={18} /> Registrar movimiento
         </button>
@@ -209,12 +231,13 @@ export default function Operations({ user, branch, branches }) {
         <StockEntry
           key={entrySession}
           modal={entryModal}
-          items={items}
+          items={visibleItems}
           productId={selected}
           setProduct={P}
           branch={branch}
           branchName={currentBranch?.name || "Sucursal"}
           user={user}
+          options={entryOptions}
           onSaved={(count, name) => {
             M(
               (count === 1
@@ -230,17 +253,21 @@ export default function Operations({ user, branch, branches }) {
           {...{ items, branch, user, load, q, sold, status, minimum }}
           setQuery={Q}
           setStatus={setStatus}
+          supplies={supplies}
+          setSupplies={setSupplies}
           openEntry={openEntry}
         />
       </section>
-      <section className="card ops operationPanel">
-        <Units
-          key={revision}
-          branch={branch}
-          branches={branches}
-          owner={user.role === "owner"}
-        />
-      </section>
+      {!supplies && (
+        <section className="card ops operationPanel">
+          <Units
+            key={revision}
+            branch={branch}
+            branches={branches}
+            owner={user.role === "owner"}
+          />
+        </section>
+      )}
     </div>
   );
 }

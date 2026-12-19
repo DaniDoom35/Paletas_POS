@@ -6,15 +6,15 @@ try {
   page.setDefaultTimeout(6000);
   await page.goto("http://localhost:4173/?demo=1");
   await page.click('[title="Inventario"]');
-  await page.waitForSelector(".groups summary");
+  await page.waitForSelector(".stockTile");
   await page.getByRole("button", { name: /Existencias bajas/ }).click();
   assert.equal(
     await page.getByLabel("Estado de existencias").inputValue(),
     "low",
   );
-  assert.match(await page.locator(".groups").innerText(), /Existencias bajas/);
+  assert.match(await page.locator(".stockTiles").innerText(), /Reponer/);
   await page.getByRole("button", { name: /Solo ventas/ }).click();
-  assert.doesNotMatch(await page.locator(".groups").innerText(), /Reponer/);
+  assert.doesNotMatch(await page.locator(".stockTiles").innerText(), /Reponer/);
 
   await page.click('[title="Bitácora"]');
   await page.waitForSelector(".activityTable tbody tr");

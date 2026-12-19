@@ -36,6 +36,8 @@ La cancelación en el POS no mueve dinero en el banco ni en la terminal. Documen
 
 - En **Inventario**, las tarjetas filtran las presentaciones activas que están bajas, agotadas o sin conteo. El círculo muestra el porcentaje de presentaciones con conteo que superan el mínimo de su sucursal.
 - Para contar paletas, abre **Inventario → Registrar movimiento**, elige la presentación y selecciona **Mostrador** o **Reserva (refri)**. Usa **Añadir otro sabor** para registrar el lote de una sola vez. Al surtir, selecciona **Traslado entre ubicaciones → Reserva → Mostrador**. El traslado conserva la existencia total. Las ventas descuentan del mostrador.
+- Al abrir una tarjeta de producto verás los sabores configurados, sus cantidades y los movimientos. **Capturar conteo por sabor** registra la cantidad física final de los sabores que llenes. Escribe cero si verificaste que se agotó y deja vacío cualquier sabor que no hayas contado. Si ya registraste unidades sin identificar, asígnales sabor antes de hacer el conteo.
+- Usa **Inventario → Insumos → Nuevo insumo** para dar de alta vasos, cucharas y materiales. Define cómo los cuentas y a partir de cuántas unidades quieres ver el aviso de reposición. Registra las salidas al consumirlos. Los insumos se gestionan por sucursal y quedan fuera de Caja.
 - En **Bitácora**, filtra por tipo, responsable o fechas. Abre una operación para consultar su información completa o exporta la selección a CSV.
 
 - Elige una sucursal en **Tienda**. En **Datos del ticket** guarda el domicilio y el código postal para las nuevas ventas de esa caja. Se conserva el texto de la venta al reimprimir.

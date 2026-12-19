@@ -38,13 +38,27 @@ try {
   assert.match(await p.innerText(".paidNotice"), /Cambio .*90.00/);
   async function verify(qty) {
     await nav("Inventario");
-    await p.click('.groups summary:has-text("Agua")');
-    await p.click('.variant:has-text("Agua 1 litro")');
+    await p.click('.stockTile:has-text("Agua")');
+    await p
+      .locator(".inventoryPresentations")
+      .getByRole("button", { name: "Agua 1 litro", exact: true })
+      .click();
     for (const n of ["Jamaica", "Horchata"]) {
-      await p.waitForSelector(
-        '.stockPills button:has-text("' + n + " · " + qty + ' uds.")',
+      const flavorCard = p
+        .locator(".inventoryFlavor")
+        .filter({ has: p.getByText(n, { exact: true }) });
+      assert.equal(
+        await flavorCard.locator(".inventoryFlavorTop strong").innerText(),
+        String(qty),
       );
+    }
+    await p
+      .getByRole("button", { name: "Movimientos", exact: true })
+      .first()
+      .click();
+    for (const n of ["Jamaica", "Horchata"]) {
       await p.selectOption(".stockHistory select", "Agua / " + n);
+      await p.waitForSelector(".stockRow");
       assert.equal(await p.locator(".stockRow").count(), qty === 4 ? 2 : 3);
     }
     await p.keyboard.press("Escape");

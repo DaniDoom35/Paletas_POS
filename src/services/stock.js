@@ -9,10 +9,25 @@ export const flavorKey = (branch, p) =>
       ? "Aguas"
       : p.id);
 export const stockKey = (branch, id) => "stock:" + branch + ":" + id;
+export const productFamily = (product) =>
+  product.family ||
+  (/^(helado|cazuelita|paleta|agua) /i.test(product.name)
+    ? product.name.split(" ")[0]
+    : product.name);
+
+const numberFormat = new Intl.NumberFormat("es-MX");
+export function stockQuantity(product, quantity = product.stock) {
+  return (
+    numberFormat.format(quantity ?? 0) + " " + (product.stockUnit || "uds.")
+  );
+}
+
 export function stockStatus(product, minimum) {
   if (!product.trackStock) return "sales";
   if (Number(product.stock || 0) <= 0) return "empty";
-  return Number(product.stock) <= minimum ? "low" : "ready";
+  return Number(product.stock) <= (product.stockMinimum ?? minimum)
+    ? "low"
+    : "ready";
 }
 export async function catalog(branch) {
   const products = (await db.products.toArray()).filter(
@@ -52,6 +67,7 @@ export async function adjust({
   classify = false,
   location = "counter",
   transfer = false,
+  physicalCount,
 }) {
   const p = await db.products.get(id);
   if (
@@ -59,7 +75,7 @@ export async function adjust({
     (!returning &&
       (p.deletedAt ||
         (p.branchIds && !p.branchIds.includes(branch)) ||
-        (saleId && p.active === false)))
+        (saleId && (p.active === false || p.inventoryOnly))))
   )
     throw Error("Producto no disponible");
   if (saleId && !returning) {
@@ -72,12 +88,41 @@ export async function adjust({
   const key = stockKey(branch, id);
   const before = (await db.deviceConfig.get(key)) || p;
   if (saleId && !returning && !before.trackStock) return false;
+  const counted = physicalCount !== undefined;
+  if (counted) {
+    if (
+      !flavor ||
+      !Number.isSafeInteger(physicalCount) ||
+      physicalCount < 0 ||
+      saleId ||
+      classify ||
+      transfer ||
+      !enabled
+    )
+      throw Error("Indica una cantidad entera para el conteo por sabor.");
+    if (unclassified(before) > 0)
+      throw Error(
+        "Asigna sabor a las unidades sin clasificar antes de registrar un conteo físico.",
+      );
+    const reserved = before.reserveByFlavor?.[flavor] || 0;
+    const previous =
+      location === "reserve"
+        ? reserved
+        : (before.byFlavor?.[flavor] || 0) - reserved;
+    delta = physicalCount - previous;
+    if (
+      !delta &&
+      before.trackStock &&
+      Object.hasOwn(before.byFlavor || {}, flavor)
+    )
+      return false;
+  }
   if (
     (location === "reserve" || transfer) &&
     (p.category !== "Paletas" ||
       !flavor ||
       !Number.isSafeInteger(delta) ||
-      !delta ||
+      (!delta && !counted) ||
       (transfer && !before.trackStock))
   )
     throw Error("Elige un sabor de paleta con unidades para este movimiento.");
@@ -99,7 +144,7 @@ export async function adjust({
     Boolean(flavor) &&
     (returning
       ? restoreNamed
-      : delta > 0 || Object.hasOwn(byFlavor, flavor) || transfer);
+      : counted || delta > 0 || Object.hasOwn(byFlavor, flavor) || transfer);
   const prior = named ? byFlavor[flavor] || 0 : unclassified(before);
   const flavorAfter = prior + (transfer ? 0 : delta);
   const reserveBefore = reserveByFlavor[flavor] || 0;
@@ -130,6 +175,7 @@ export async function adjust({
     userName: user.name,
     productId: id,
     name: p.name,
+    ...(p.stockUnit ? { stockUnit: p.stockUnit } : {}),
     createdAt: new Date().toISOString(),
     flavor,
     named,

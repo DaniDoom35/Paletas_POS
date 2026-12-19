@@ -100,7 +100,7 @@ export default function CashierView({ tick, branchId }) {
   async function load() {
     setProducts(
       (await catalog(branchId))
-        .filter((p) => p.active !== false)
+        .filter((p) => p.active !== false && !p.inventoryOnly)
         .sort((a, b) => a.id.localeCompare(b.id, "es", { numeric: true })),
     );
     setRules(await db.promotions.toArray());

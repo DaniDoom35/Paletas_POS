@@ -39,6 +39,14 @@ export function flavors(item) {
         "Ferrero,Piñón,Pistache,Yogurt con frutos rojos,Nuez entera,Café con almendras,Chemisse,Nutella con crema",
     };
 }
+export function flavorList(item) {
+  return Object.entries((item && flavors(item)) || {}).flatMap(
+    ([base, names]) =>
+      names
+        .split(",")
+        .map((label) => ({ base, label, key: base + " / " + label })),
+  );
+}
 export default function Treat({
   p,
   theme = prefs.getItem("art") || themes[0],

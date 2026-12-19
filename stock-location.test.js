@@ -58,3 +58,78 @@ test("a reserve receipt and transfer keep flavor totals consistent through sale 
   assert.equal(available(product, flavor), 4);
   assert.equal(product.stock, 17);
 });
+
+test("physical counts preserve untouched flavors and a zero is recorded distinctly", async () => {
+  const branch = "count-branch";
+  const id = "count-paleta";
+  const user = { id: "staff", name: "Prueba" };
+  await db.products.add({
+    id,
+    name: "Paleta de agua",
+    category: "Paletas",
+    stock: 0,
+  });
+  async function count(flavor, physicalCount, location = "counter") {
+    return db.transaction(
+      "rw",
+      db.products,
+      db.deviceConfig,
+      db.inventoryMovements,
+      () =>
+        adjust({
+          branch,
+          id,
+          user,
+          flavor,
+          physicalCount,
+          location,
+          reason: "Conteo físico",
+          enabled: true,
+        }),
+    );
+  }
+  await count("Agua / Limón", 12, "reserve");
+  await count("Agua / Limón", 4);
+  await count("Agua / Fresa", 0);
+  const inventory = () =>
+    catalog(branch).then((items) => items.find((item) => item.id === id));
+  let product = await inventory();
+  assert.equal(product.stock, 16);
+  assert.equal(product.byFlavor["Agua / Fresa"], 0);
+  assert.equal(product.byFlavor["Agua / Mango"], undefined);
+  await count("Agua / Limón", 2);
+  product = await inventory();
+  assert.equal(product.stock, 14);
+  assert.equal(available(product, "Agua / Limón"), 2);
+  assert.equal(product.reserveByFlavor["Agua / Limón"], 12);
+});
+
+test("internal supplies are tracked but cannot be registered as sales", async () => {
+  const id = "supply-cups";
+  const branch = "supply-branch";
+  const user = { id: "staff", name: "Prueba" };
+  await db.products.add({
+    id,
+    name: "Vasos",
+    category: "Insumos",
+    inventoryOnly: true,
+    stock: 0,
+    stockUnit: "piezas",
+  });
+  const move = (params) =>
+    db.transaction(
+      "rw",
+      db.products,
+      db.deviceConfig,
+      db.inventoryMovements,
+      () => adjust({ branch, user, id, reason: "Prueba", ...params }),
+    );
+  await move({ delta: 40, enabled: true });
+  await assert.rejects(
+    move({ delta: -1, saleId: "sale" }),
+    /Producto no disponible/,
+  );
+  await move({ delta: -5 });
+  const supply = (await catalog(branch)).find((item) => item.id === id);
+  assert.equal(supply.stock, 35);
+});

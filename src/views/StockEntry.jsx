@@ -2,9 +2,12 @@ import React, { useRef, useState } from "react";
 import { ArrowLeftRight, Minus, Plus, Trash2, X } from "lucide-react";
 import { db } from "../db";
 import { fault } from "../services/log";
-import { adjust, available, unclassified } from "../services/stock";
-import { flavors, needsFlavor } from "./Treat";
-import { group } from "./StockGroups";
+import {
+  adjust,
+  productFamily as group,
+  unclassified,
+} from "../services/stock";
+import { flavorList, flavors, needsFlavor } from "./Treat";
 
 const newLine = () => ({ id: crypto.randomUUID(), flavor: "", qty: "1" });
 
@@ -16,18 +19,23 @@ export default function StockEntry({
   branch,
   branchName,
   user,
+  options = {},
   onSaved,
 }) {
   const product = items.find((item) => item.id === productId) || items[0];
-  const [type, setType] = useState("in");
+  const [type, setType] = useState(options.type || "in");
   const [location, setLocation] = useState("counter");
-  const [lines, setLines] = useState(() => [newLine()]);
+  const [lines, setLines] = useState(() => [
+    { ...newLine(), flavor: options.flavor || "" },
+  ]);
   const [error, setError] = useState("");
+  const [countDraft, keepCounts] = useState({});
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const flavorOptions = product ? flavors(product) : null;
   const paleta = product?.category === "Paletas" && Boolean(flavorOptions);
   const transfer = type === "transfer";
+  const counting = type === "count";
   const requiresFlavor = Boolean(
     product &&
     (needsFlavor(product) ||
@@ -36,6 +44,7 @@ export default function StockEntry({
       location === "reserve"),
   );
   const batch = type === "in" && Boolean(flavorOptions);
+  const countKey = product?.id + ":" + location;
 
   function updateLine(id, change) {
     setLines((entries) =>
@@ -63,13 +72,21 @@ export default function StockEntry({
     const reason =
       [cause, note].filter(Boolean).join(" · ") ||
       (transfer ? "Reposición" : "Entrada");
-    const movements = type === "off" ? [{ qty: 0, flavor: "" }] : lines;
+    const movements = counting
+      ? flavorList(product).flatMap(({ key }) => {
+          const qty = form.get("count-" + key);
+          return qty == null || qty === "" ? [] : [{ qty, flavor: key }];
+        })
+      : type === "off"
+        ? [{ qty: 0, flavor: "" }]
+        : lines;
+    if (!movements.length) return setError("Captura al menos una cantidad.");
     if (
       type !== "off" &&
       movements.some(
         ({ qty, flavor }) =>
           !Number.isSafeInteger(Number(qty)) ||
-          Number(qty) < 1 ||
+          Number(qty) < (counting ? 0 : 1) ||
           (requiresFlavor && !flavor),
       )
     )
@@ -100,6 +117,7 @@ export default function StockEntry({
               location:
                 !transfer && location === "reserve" ? "reserve" : "counter",
               transfer,
+              physicalCount: counting ? Number(line.qty) : undefined,
             });
         },
       );
@@ -122,7 +140,7 @@ export default function StockEntry({
       onCancel={(event) => busy && event.preventDefault()}
     >
       <div className="saleTitle">
-        <h2>Registrar movimiento</h2>
+        <h2>{counting ? "Conteo por sabor" : "Registrar movimiento"}</h2>
         <button
           type="button"
           aria-label="Cerrar movimiento"
@@ -170,6 +188,9 @@ export default function StockEntry({
               >
                 <option value="in">Entrada</option>
                 <option value="out">Salida</option>
+                {flavorOptions && (
+                  <option value="count">Conteo físico por sabor</option>
+                )}
                 {paleta && product.trackStock && (
                   <option value="transfer">Traslado entre ubicaciones</option>
                 )}
@@ -178,10 +199,12 @@ export default function StockEntry({
                     Asignar sabor ({unclassified(product)} sin clasificar)
                   </option>
                 )}
-                <option value="off">Desactivar control</option>
+                {!product?.inventoryOnly && (
+                  <option value="off">Desactivar control</option>
+                )}
               </select>
             </label>
-            {paleta && ["in", "out", "transfer"].includes(type) && (
+            {paleta && ["in", "out", "transfer", "count"].includes(type) && (
               <label>
                 {transfer ? "Destino" : "Ubicación"}
                 <select
@@ -207,7 +230,58 @@ export default function StockEntry({
                 : "La caja descuenta del mostrador. Usa un traslado para surtirlo desde el refri."}
             </p>
           )}
+          {counting && (
+            <>
+              <p className="stockEntryHint">
+                Escribe la cantidad física final. Los campos vacíos conservan su
+                registro.
+              </p>
+              {product && unclassified(product) > 0 && (
+                <p className="stockEntryError">
+                  Hay unidades sin clasificar. Usa «Asignar sabor» para
+                  repartirlas antes de contar.
+                </p>
+              )}
+              <div className="flavorCountGrid" key={product?.id + location}>
+                {flavorList(product).map(({ key, base, label }) => {
+                  const units = product.byFlavor?.[key];
+                  const stored = product.reserveByFlavor?.[key] || 0;
+                  const current =
+                    location === "reserve" ? stored : (units || 0) - stored;
+                  return (
+                    <label key={key}>
+                      <b>{label}</b>
+                      <small>
+                        {base} ·{" "}
+                        {units == null
+                          ? "Sin desglose"
+                          : "Registradas " + current}
+                      </small>
+                      <input
+                        aria-label={"Cantidad de " + base + " / " + label}
+                        name={"count-" + key}
+                        value={countDraft[countKey]?.[key] || ""}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          keepCounts((draft) => ({
+                            ...draft,
+                            [countKey]: { ...draft[countKey], [key]: value },
+                          }));
+                        }}
+                        type="number"
+                        inputMode="numeric"
+                        min="0"
+                        step="1"
+                        placeholder="Cantidad"
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+            </>
+          )}
           {type !== "off" &&
+            !counting &&
             lines.map((line, index) => (
               <div className="stockEntryLine" key={line.id}>
                 {flavorOptions && (
@@ -236,15 +310,20 @@ export default function StockEntry({
                     </select>
                     {paleta && line.flavor && product.trackStock && (
                       <small>
-                        Mostrador {available(product, line.flavor)} · Reserva{" "}
-                        {product.reserveByFlavor?.[line.flavor] || 0}
+                        {product.byFlavor?.[line.flavor] == null
+                          ? "Sabor pendiente de conteo"
+                          : "Mostrador " +
+                            (product.byFlavor[line.flavor] -
+                              (product.reserveByFlavor?.[line.flavor] || 0)) +
+                            " · Refri " +
+                            (product.reserveByFlavor?.[line.flavor] || 0)}
                       </small>
                     )}
                   </label>
                 )}
                 <div className="stockQuantity">
                   <label>
-                    Unidades
+                    {product?.stockUnit || "Unidades"}
                     <input
                       name="qty"
                       required
@@ -335,7 +414,13 @@ export default function StockEntry({
                 required={type !== "in" && !transfer}
                 maxLength={220}
                 defaultValue={
-                  type === "in" ? "Compra" : transfer ? "Reposición" : ""
+                  type === "in"
+                    ? "Compra"
+                    : transfer
+                      ? "Reposición"
+                      : counting
+                        ? "Conteo físico"
+                        : ""
                 }
                 placeholder="Motivo del movimiento"
               />
@@ -347,7 +432,11 @@ export default function StockEntry({
             </p>
           )}
           <button className="pinkBtn" type="submit" disabled={!product}>
-            {busy ? "Registrando…" : "Guardar movimiento"}
+            {busy
+              ? "Registrando…"
+              : counting
+                ? "Guardar conteo"
+                : "Guardar movimiento"}
           </button>
         </fieldset>
       </form>

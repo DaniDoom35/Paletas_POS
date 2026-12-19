@@ -19,7 +19,9 @@ export default function AdminCatalogView({ staff = false }) {
     [tab, setTab] = useState(staff ? "Usuarios" : "Productos"),
     [msg, setMsg] = useState("");
   async function load() {
-    setPs(await db.products.toArray());
+    setPs(
+      await db.products.filter((product) => !product.inventoryOnly).toArray(),
+    );
     setBs(await db.branches.toArray());
     setUs(
       (await db.users.toArray()).filter(

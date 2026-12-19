@@ -19,7 +19,11 @@ try {
   await page.fill(".stockEntry [name=qty]", "4");
   await page.fill(".stockEntry [name=reason]", "Compra");
   await page.click(".stockEntry button[type=submit]");
-  await page.waitForSelector("text=4 uds.");
+  await page
+    .getByRole("button", { name: "Ver existencias de Helado", exact: true })
+    .locator(".metricRing")
+    .getByText("4", { exact: true })
+    .waitFor();
   await page.click('[title="Catálogo"]');
   await page.getByText("Promociones", { exact: true }).click();
   await page.fill("[name=percent]", "10");
@@ -122,7 +126,11 @@ try {
   await page.click(".drawerBox .saleTitle button");
   await page.fill(".login input", "9999");
   await page.click('[title="Inventario"]');
-  await page.waitForSelector("text=3 uds.");
+  await page
+    .getByRole("button", { name: "Ver existencias de Helado", exact: true })
+    .locator(".metricRing")
+    .getByText("3", { exact: true })
+    .waitFor();
   await page.click('[title="Caja"]');
   await login("1234");
   assert.equal(
@@ -166,7 +174,11 @@ try {
   await page.waitForSelector(".person[open]");
   await page.keyboard.press("Escape");
   await page.click('[title="Inventario"]');
-  await page.waitForSelector("text=4 uds.");
+  await page
+    .getByRole("button", { name: "Ver existencias de Helado", exact: true })
+    .locator(".metricRing")
+    .getByText("4", { exact: true })
+    .waitFor();
   await page.getByRole("button", { name: "Bitácora" }).click();
   await page.waitForSelector('.activityTable tr:has-text("Cancelación")');
 } finally {
