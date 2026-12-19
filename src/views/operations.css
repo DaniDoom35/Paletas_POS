@@ -1,0 +1,380 @@
+.operationsDashboard {
+  --operation-text: #163936;
+  --operation-muted: #516d69;
+  --operation-border: #dceae6;
+  display: grid;
+  gap: 16px;
+  color: var(--operation-text);
+  min-width: 0;
+}
+.operationHero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: clamp(18px, 3vw, 34px);
+  border-radius: 22px;
+  background: #daf0e8;
+  border: 1px solid #c6e5d9;
+}
+.activityDashboard .operationHero {
+  background: #e2ebf7;
+  border-color: #d4e1f2;
+}
+.operationsDashboard .operationHero h2 {
+  font-size: clamp(23px, 3vw, 34px);
+  margin: 4px 0 8px;
+}
+.operationHero p {
+  margin: 0;
+}
+.operationKicker {
+  font-size: 13px;
+  font-weight: 700;
+  color: #2b655d;
+}
+.inventoryHealth {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 14px 19px;
+  border-radius: 16px;
+  background: #f5fdf9;
+}
+.inventoryHealth small,
+.operationMetric small {
+  display: block;
+  color: var(--operation-muted);
+}
+.inventoryRing {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(#16866f calc(var(--coverage) * 1%), #deeee8 0);
+  flex: 0 0 auto;
+}
+.inventoryRing strong {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f5fdf9;
+  font-size: 19px;
+}
+.operationMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.operationsDashboard .operationMetric {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 110px;
+  padding: 15px;
+  border: 1px solid var(--operation-border);
+  border-radius: 16px;
+  background: white;
+  color: var(--operation-text);
+  text-align: left;
+  cursor: pointer;
+}
+.operationsDashboard .operationMetric:hover {
+  border-color: #81afa2;
+}
+.operationsDashboard .operationMetric[aria-pressed="true"] {
+  outline: 2px solid #16866f;
+  outline-offset: -2px;
+}
+.operationMetric strong {
+  display: block;
+  font-size: 26px;
+  line-height: 1.25;
+  margin: 3px 0;
+  font-variant-numeric: tabular-nums;
+}
+.metricIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  flex: 0 0 auto;
+  background: #d9f2e9;
+  color: #0b715e;
+}
+.operationMetric[data-tone="amber"] .metricIcon,
+.stockStatus[data-status="low"],
+.activityBadge[data-type="Caja"] {
+  background: #fff0cd;
+  color: #7b4906;
+}
+.operationMetric[data-tone="rose"] .metricIcon,
+.stockStatus[data-status="empty"] {
+  background: #ffe5eb;
+  color: #9a2848;
+}
+.operationMetric[data-tone="blue"] .metricIcon,
+.activityBadge[data-type="Inventario"] {
+  background: #e5efff;
+  color: #245484;
+}
+.operationPanelHeading,
+.operationPager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.operationPanelHeading h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.operationPanelHeading span,
+.operationPager span {
+  color: var(--operation-muted);
+  font-size: 13px;
+}
+.operationsDashboard .operationPanel {
+  min-width: 0;
+}
+.operationsDashboard .inventoryFilters {
+  align-items: center;
+  margin: 12px 0;
+}
+.operationsDashboard .inventoryFilters input[type="search"] {
+  width: min(100%, 310px);
+  margin: 0;
+}
+.operationEmpty {
+  padding: 22px;
+  background: #f2f8f6;
+  color: var(--operation-muted);
+  border-radius: 12px;
+}
+.operationsDashboard .groups summary {
+  min-height: 104px;
+}
+.operationsDashboard .groups summary .groupCategory {
+  margin-bottom: 5px;
+  font-weight: 650;
+  color: #367165;
+}
+.operationsDashboard .groups summary strong {
+  display: grid;
+  gap: 5px;
+  justify-items: end;
+  flex: 0 0 auto;
+}
+.stockVariantState {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+}
+.stockStatus,
+.activityBadge {
+  display: inline-flex;
+  width: fit-content;
+  border-radius: 99px;
+  padding: 4px 8px;
+  background: #edf2f3;
+  color: #486161;
+  font-size: 12px;
+  font-weight: 650;
+}
+.stockStatus[data-status="ready"],
+.activityBadge[data-type="Ventas"] {
+  background: #d9f2e9;
+  color: #0b715e;
+}
+.activityFilters {
+  margin: 16px 0;
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr minmax(119px, 0.85fr) minmax(
+      119px,
+      0.85fr
+    );
+  gap: 10px;
+}
+.activityFilters label {
+  display: grid;
+  gap: 5px;
+  color: var(--operation-muted);
+  font-size: 13px;
+  min-width: 0;
+}
+.operationsDashboard .activityFilters :is(select, input) {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid #cadfd9;
+  border-radius: 10px;
+  color: var(--operation-text);
+  background: white;
+}
+.operationsDashboard button.operationExport,
+.operationsDashboard button.operationSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  background: #08796b;
+  color: white;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-weight: 650;
+}
+.operationsDashboard button.operationSecondary {
+  background: #edf5f2;
+  color: #19524a;
+}
+.operationsDashboard button:disabled {
+  opacity: 0.5;
+}
+.activityTable {
+  overflow-x: auto;
+  border: 1px solid var(--operation-border);
+  border-radius: 14px;
+}
+.activityTable table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  table-layout: fixed;
+}
+.activityTable th {
+  background: #f0f6f4;
+  color: #355e58;
+  font-size: 13px;
+}
+.activityTable th,
+.activityTable td {
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--operation-border);
+}
+.activityTable tr:last-child td {
+  border-bottom: 0;
+}
+.activityTable tr:hover td {
+  background: #f5faf8;
+}
+.activityTable th:first-child {
+  width: 140px;
+}
+.activityTable th:nth-child(3) {
+  width: 20%;
+}
+.activityTable th:last-child {
+  width: 112px;
+}
+.activityTable time small {
+  display: block;
+  color: var(--operation-muted);
+  font-variant-numeric: tabular-nums;
+}
+.activityTable button.activityOpen {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px;
+  border-radius: 7px;
+  background: transparent;
+  color: #095f55;
+  text-align: left;
+}
+.activityOpen small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  color: var(--operation-muted);
+}
+.operationPager {
+  margin: 14px 0 0;
+  justify-content: center;
+}
+.eventDialog dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 15px 0;
+}
+.eventDialog :is(dl > div, .receiptBody > p) {
+  padding: 10px;
+  background: #f0f6f4;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.eventDialog dt {
+  color: #516d69;
+  font-size: 13px;
+}
+.eventDialog dd {
+  margin: 0;
+}
+@media (max-width: 1100px) {
+  .activityFilters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 850px) {
+  .operationMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .operationMetric {
+    flex-direction: column;
+  }
+  .activityFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .activityFilters label:first-child {
+    grid-column: 1 / -1;
+  }
+  .activityTable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .activityTable tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 10px;
+    border-bottom: 1px solid var(--operation-border);
+  }
+  .activityTable td {
+    padding: 4px;
+    border: 0;
+  }
+  .activityTable td:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .activityTable td:nth-child(3) {
+    font-size: 13px;
+  }
+  .activityTable time small {
+    display: inline;
+    margin-left: 4px;
+  }
+  .activityTable button.activityOpen {
+    padding: 0;
+  }
+  .operationsDashboard .groups summary {
+    min-height: 84px;
+  }
+}

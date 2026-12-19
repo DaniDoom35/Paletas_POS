@@ -1,6 +1,7 @@
-export const demo = new URLSearchParams(globalThis.location?.search).has(
-  "demo",
-);
+export const demo =
+  Boolean(
+    import.meta.env?.DEV || import.meta.env?.VITE_ENABLE_TEST_DEMO === "1",
+  ) && new URLSearchParams(globalThis.location?.search).has("demo");
 export const prefs = demo
   ? new Proxy(
       {},

@@ -51,7 +51,7 @@ export function exportEvents(rows, branch) {
     ...rows.map((x) => [
       new Date(x.date).toLocaleString("es-MX", { hour12: false }),
       x.date,
-      branch,
+      x.branchId === null ? "Sin sucursal asignada" : branch,
       x.actor,
       x.label,
       x.detail,

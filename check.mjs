@@ -163,7 +163,7 @@ try {
   await page.click('[title="Inventario"]');
   await page.waitForSelector("text=4 uds.");
   await page.getByRole("button", { name: "Bitácora" }).click();
-  await page.waitForSelector('.ops .best:has-text("Cancelación")');
+  await page.waitForSelector('.activityTable tr:has-text("Cancelación")');
 } finally {
   await browser.close();
 }

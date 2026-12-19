@@ -28,11 +28,14 @@
 1. En **Caja → Mis tickets**, el vendedor abre una venta propia y pulsa **Solicitar cancelación**. Escribe el motivo y envía la solicitud. La venta sigue vigente.
 2. En el dispositivo que registró la venta, el gerente de esa sucursal o el dueño entra en **Reportes → Ventas → Tickets**. En el filtro de estado elige **Solicitudes de cancelación**. Puede buscar por folio y revisar los productos, el cajero y el importe.
 3. Selecciona **Autorizar cancelación** o **Rechazar solicitud**, explica la decisión y confirma. También puede iniciar una cancelación directa con motivo en un ticket local vigente.
-4. Verifica el resultado en el ticket y en **Inventario → Bitácora**. Una cancelación descuenta la venta completa de los totales y repone las unidades que se habían descontado. Si el producto ya no se puede vender, registra una salida por merma con el folio como referencia.
+4. Verifica el resultado en el ticket y en **Bitácora → Ventas**. Una cancelación descuenta la venta completa de los totales y repone las unidades que se habían descontado. Si el producto ya no se puede vender, registra una salida por merma con el folio como referencia.
 
 La cancelación en el POS no mueve dinero en el banco ni en la terminal. Documenta el reembolso real y concilia el efectivo. Un corte cerrado conserva los valores del cierre. Revisa por separado las cancelaciones posteriores para evitar registrar la misma devolución dos veces.
 
 ## Sucursales y existencias
+
+- En **Inventario**, las tarjetas filtran las presentaciones activas que están bajas, agotadas o sin conteo. El círculo muestra el porcentaje de presentaciones con conteo que superan el mínimo de su sucursal.
+- En **Bitácora**, filtra por tipo, responsable o fechas. Abre una operación para consultar su información completa o exporta la selección a CSV.
 
 - Elige una sucursal en **Tienda**. En **Datos del ticket** guarda el domicilio y el código postal para las nuevas ventas de esa caja. Se conserva el texto de la venta al reimprimir.
 - **Todas las sucursales** permite consultar información agregada. Caja y Corte operan sobre una sola sucursal. Verifica el selector antes de registrar operaciones.

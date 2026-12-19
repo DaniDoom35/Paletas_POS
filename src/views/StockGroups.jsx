@@ -4,7 +4,20 @@ import { Plus, ChevronDown, X } from "lucide-react";
 import { db } from "../db";
 import { folio } from "../services/drawer";
 import { flavors } from "./Treat";
-import { adjust, describeMoves, unclassified } from "../services/stock";
+import {
+  adjust,
+  describeMoves,
+  stockStatus,
+  unclassified,
+} from "../services/stock";
+const stockLabels = {
+  all: "Todos los estados",
+  tracked: "Con control físico",
+  low: "Existencias bajas",
+  empty: "Agotadas",
+  sales: "Solo ventas",
+  ready: "Con existencias suficientes",
+};
 export const group = (p) =>
   p.family ||
   (/^(helado|cazuelita|paleta|agua) /i.test(p.name)
@@ -15,7 +28,18 @@ const fmt = (d) =>
     dateStyle: "medium",
     timeStyle: "medium",
   });
-export default function StockGroups({ items, branch, user, load, q, sold }) {
+export default function StockGroups({
+  items,
+  branch,
+  user,
+  load,
+  q,
+  sold,
+  status,
+  minimum,
+  setQuery,
+  setStatus,
+}) {
   const [cat, C] = useState("Todas"),
     [msg, M] = useState(""),
     [active, A] = useState(null),
@@ -26,8 +50,13 @@ export default function StockGroups({ items, branch, user, load, q, sold }) {
   const groups = new Map();
   for (const x of items.filter(
     (x) =>
+      (status === "all" ||
+        (x.active !== false &&
+          (status === "tracked"
+            ? x.trackStock
+            : stockStatus(x, minimum) === status))) &&
       (cat === "Todas" || cat === x.category) &&
-      (x.name + " " + x.category + " " + group(x))
+      (x.name + " " + x.category + " " + group(x) + " " + (x.sku || ""))
         .toLowerCase()
         .includes(q.toLowerCase()),
   )) {
@@ -155,7 +184,14 @@ export default function StockGroups({ items, branch, user, load, q, sold }) {
   }
   return (
     <>
-      <div className="deskTools">
+      <div className="deskTools inventoryFilters">
+        <input
+          type="search"
+          aria-label="Buscar producto o SKU"
+          placeholder="Buscar producto o SKU"
+          value={q}
+          onChange={(e) => setQuery(e.target.value)}
+        />
         <select
           aria-label="Categoría de inventario"
           value={cat}
@@ -163,6 +199,17 @@ export default function StockGroups({ items, branch, user, load, q, sold }) {
         >
           {["Todas", ...new Set(items.map((x) => x.category))].map((c) => (
             <option key={c}>{c}</option>
+          ))}
+        </select>
+        <select
+          aria-label="Estado de existencias"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+        >
+          {Object.entries(stockLabels).map(([key, title]) => (
+            <option value={key} key={key}>
+              {title}
+            </option>
           ))}
         </select>
         {user.role === "owner" && (
@@ -177,11 +224,15 @@ export default function StockGroups({ items, branch, user, load, q, sold }) {
           </button>
         )}
       </div>
+      {!groups.size && (
+        <p className="operationEmpty">No hay productos con estos filtros.</p>
+      )}
       <div className="groups">
         {[...groups].map(([key, list]) => (
-          <details key={key} open={q !== "" || undefined}>
+          <details key={key} open={q !== "" || status !== "all" || undefined}>
             <summary>
               <span>
+                <small className="groupCategory">{list[0].category}</small>
                 <b>{group(list[0])}</b>
                 <small>
                   {list.reduce((n, p) => n + (sold[p.id] || 0), 0)} vendidas ·{" "}
@@ -195,6 +246,15 @@ export default function StockGroups({ items, branch, user, load, q, sold }) {
                       .filter((x) => x.trackStock)
                       .reduce((n, x) => n + x.stock, 0) + " uds."
                   : "Solo ventas"}
+                {list.some(
+                  (p) =>
+                    p.active !== false &&
+                    ["low", "empty"].includes(stockStatus(p, minimum)),
+                ) && (
+                  <small className="stockStatus" data-status="low">
+                    Reponer
+                  </small>
+                )}
               </strong>
               <ChevronDown size={18} />
             </summary>
@@ -205,7 +265,21 @@ export default function StockGroups({ items, branch, user, load, q, sold }) {
                   <small>{sold[p.id] || 0} vendidas · Ver movimientos</small>
                 </span>
                 <span>${p.price}</span>
-                <b>{p.trackStock ? p.stock + " uds." : "Solo ventas"}</b>
+                <div className="stockVariantState">
+                  <b>{p.trackStock ? p.stock + " uds." : "—"}</b>
+                  <small
+                    className="stockStatus"
+                    data-status={
+                      p.active === false ? "inactive" : stockStatus(p, minimum)
+                    }
+                  >
+                    {p.active === false
+                      ? "Inactivo"
+                      : stockStatus(p, minimum) === "ready"
+                        ? "Disponible"
+                        : stockLabels[stockStatus(p, minimum)]}
+                  </small>
+                </div>
               </button>
             ))}
           </details>

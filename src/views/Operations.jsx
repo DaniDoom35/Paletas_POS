@@ -1,138 +1,71 @@
-import { exportEvents } from "../services/log";
-import { unclassified } from "../services/stock";
-import { fault } from "../services/log.js";
+import React, { useState, useEffect } from "react";
+import { Package, CircleAlert, PackageX, ClipboardCheck } from "lucide-react";
+import { db } from "../db";
+import { fault } from "../services/log";
+import { adjust, catalog, stockStatus, unclassified } from "../services/stock";
 import { flavors, needsFlavor } from "./Treat";
-import { describeMoves } from "../services/stock";
 import { Units } from "./StoreInfo";
 import StockGroups, { group } from "./StockGroups";
-import React, { useState, useEffect } from "react";
-import { db } from "../db";
-import { adjust, catalog } from "../services/stock";
-import { folio, shiftLabel } from "../services/drawer";
-const stamp = (d) =>
-  new Date(d).toLocaleString("es-MX", {
-    dateStyle: "medium",
-    timeStyle: "medium",
-    hourCycle: "h23",
-  });
-export default function Operations({ user, branch, branches, switchBranch }) {
+import "./operations.css";
+
+const integer = new Intl.NumberFormat("es-MX");
+export default function Operations({ user, branch, branches }) {
   const [sold, totals] = useState({});
-  const [items, I] = useState([]),
-    [events, L] = useState([]),
-    [msg, M] = useState(""),
-    [view, V] = useState("Inventario"),
-    [q, Q] = useState(""),
-    [kind, K] = useState("in"),
-    [selected, P] = useState("");
+  const [items, I] = useState([]);
+  const [msg, M] = useState("");
+  const [q, Q] = useState("");
+  const [kind, K] = useState("in");
+  const [selected, P] = useState("");
+  const [status, setStatus] = useState("all");
+  const [revision, setRevision] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const currentBranch = branches.find((b) => b.id === branch);
+  const minimum = currentBranch?.lowStock ?? 8;
   const product = items.find((x) => x.id === selected) || items[0];
-  async function load() {
-    I(await catalog(branch));
-    const data = await Promise.all(
-      ["sales", "shifts", "inventoryMovements", "auditLogs"].map((t) =>
-        db[t]
-          .where(t === "auditLogs" ? "createdAt" : "branchId")
-          [t === "auditLogs" ? "above" : "equals"](
-            t === "auditLogs" ? "" : branch,
-          )
-          .toArray(),
-      ),
-    );
-    const [sales, shifts, moves, logs] = data;
-    const users = new Map(
-      (await db.users.toArray()).map((x) => [x.id, x.name]),
-    );
-    const rows = [];
-    function add(date, actor, label, detail) {
-      rows.push({ date, actor: users.get(actor) || actor, label, detail });
-    }
-    const counts = {};
-    for (const line of await db.saleItems
-      .where("saleId")
-      .anyOf(sales.filter((s) => !s.cancelled).map((s) => s.id))
-      .toArray())
-      counts[line.productId] = (counts[line.productId] || 0) + Number(line.qty);
-    totals(counts);
-    for (const x of sales) {
-      add(
-        x.date,
-        x.userId,
-        "Venta #" + folio(x),
-        x.paymentMethod + " · $" + x.total,
-      );
-      for (const a of x.actions || [])
-        add(
-          a.date,
-          a.actor,
-          (a.kind === "cancel" ? "Cancelación" : "Cambio de pago") +
-            " #" +
-            folio(x),
-          a.before + " → " + a.after + " · " + a.reason,
-        );
-    }
-    for (const x of shifts) {
-      add(
-        x.startedAt,
-        x.userId,
-        "Apertura · " + shiftLabel(x),
-        "Fondo $" + x.openingCash,
-      );
-      for (const m of x.moves || [])
-        add(
-          m.date,
-          x.userId,
-          m.type || (m.amount < 0 ? "Retiro" : "Entrada"),
-          "$" + m.amount + " · " + m.reason,
-        );
-      if (x.endedAt)
-        add(
-          x.endedAt,
-          x.userId,
-          "Corte · " + shiftLabel(x),
-          "Esperado $" +
-            x.expected +
-            " · Contado $" +
-            x.countedCash +
-            " · Diferencia $" +
-            x.difference +
-            " · " +
-            (x.explanation || ""),
-        );
-    }
-    for (const x of await describeMoves(moves))
-      add(
-        x.createdAt,
-        x.userId,
-        x.name +
-          (x.flavor ? " · " + x.flavor : "") +
-          " · " +
-          x.before +
-          " → " +
-          x.stock,
-        (x.named
-          ? "Sabor " + x.flavorBefore + " → " + x.flavorAfter + " · "
-          : "") +
-          x.reason +
-          (x.saleId
-            ? " #" + folio({ id: x.saleId, ticketNumber: x.ticketNumber })
-            : "") +
-          (x.trackStock ? "" : " · Control desactivado"),
-      );
-    for (const x of logs.filter(
-      (x) => x.branchId === branch || (!x.branchId && user.role === "owner"),
-    ))
-      add(
-        x.createdAt,
-        x.actorId,
-        x.action === "cash.check" ? "Arqueo diario" : x.action,
-        x.action === "cash.check"
-          ? "Esperado $" + x.expected + " · Contado $" + x.counted
-          : x.afterData?.name || x.note || x.entityId || "",
-      );
-    L(rows.sort((a, b) => b.date.localeCompare(a.date)));
-  }
+  const active = items.filter((x) => x.active !== false);
+  const counted = active.filter((x) => x.trackStock);
+  const low = counted.filter((x) => stockStatus(x, minimum) === "low");
+  const empty = counted.filter((x) => stockStatus(x, minimum) === "empty");
+  const ready = counted.length - low.length - empty.length;
+  const percent = counted.length
+    ? Math.round((100 * ready) / counted.length)
+    : null;
+  const units = counted.reduce((sum, x) => sum + Number(x.stock || 0), 0);
+
+  const load = () => setRevision((value) => value + 1);
   useEffect(() => {
-    load();
-  }, [branch, view]);
+    let alive = true;
+    async function read() {
+      try {
+        const [products, sales] = await Promise.all([
+          catalog(branch),
+          db.sales
+            .where("branchId")
+            .equals(branch)
+            .filter((x) => !x.cancelled)
+            .primaryKeys(),
+        ]);
+        const lines = await db.saleItems.where("saleId").anyOf(sales).toArray();
+        const counts = {};
+        for (const line of lines)
+          counts[line.productId] =
+            (counts[line.productId] || 0) + Number(line.qty);
+        if (alive) {
+          I(products);
+          totals(counts);
+        }
+      } catch (error) {
+        if (alive) M("No se pudo consultar el inventario de esta sucursal.");
+        fault("Inventario", error, branch);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    }
+    read();
+    return () => {
+      alive = false;
+    };
+  }, [branch, revision]);
   async function save(e) {
     e.preventDefault();
     const form = e.currentTarget,
@@ -178,233 +111,253 @@ export default function Operations({ user, branch, branches, switchBranch }) {
     }
   }
   return (
-    <div className="manager">
-      <section className="card ops">
-        <div className="storeTabs">
-          {user.role === "owner" &&
-            branches
-              .filter((b) => b.active !== false)
-              .map((b) => (
+    <div className="manager operationsDashboard">
+      <section className="operationHero">
+        <div>
+          <p className="operationKicker">
+            Existencias · {currentBranch?.name || "Sucursal"}
+          </p>
+          <h2>Resumen de inventario</h2>
+          <p>Revisa qué está disponible y qué necesita reposición.</p>
+        </div>
+        <div className="inventoryHealth">
+          <div
+            className="inventoryRing"
+            style={{ "--coverage": percent ?? 0 }}
+            aria-hidden="true"
+          >
+            <strong>{loading || percent === null ? "—" : percent + "%"}</strong>
+          </div>
+          <div>
+            <b>Con existencias suficientes</b>
+            <small>
+              {loading
+                ? "Consultando existencias"
+                : counted.length
+                  ? ready +
+                    " de " +
+                    counted.length +
+                    " presentaciones con conteo"
+                  : "Sin presentaciones con conteo"}
+            </small>
+          </div>
+        </div>
+      </section>
+      <div className="operationMetrics">
+        {[
+          {
+            Icon: Package,
+            label: "Unidades en existencia",
+            count: units,
+            hint: counted.length + " presentaciones con conteo",
+            key: "tracked",
+            tone: "green",
+          },
+          {
+            Icon: CircleAlert,
+            label: "Existencias bajas",
+            count: low.length,
+            hint: minimum
+              ? "De 1 a " + minimum + " unidades"
+              : "Mínimo de sucursal en 0",
+            key: "low",
+            tone: "amber",
+          },
+          {
+            Icon: PackageX,
+            label: "Agotadas",
+            count: empty.length,
+            hint: "Presentaciones sin unidades",
+            key: "empty",
+            tone: "rose",
+          },
+          {
+            Icon: ClipboardCheck,
+            label: "Solo ventas",
+            count: active.length - counted.length,
+            hint: "Sin control físico",
+            key: "sales",
+            tone: "blue",
+          },
+        ].map(({ Icon, label, count, hint, key, tone }) => (
+          <button
+            type="button"
+            className="operationMetric"
+            data-tone={tone}
+            key={key}
+            aria-pressed={status === key}
+            onClick={() => setStatus(key)}
+          >
+            <span className="metricIcon">
+              <Icon size={20} />
+            </span>
+            <span>
+              <small>{label}</small>
+              <strong>{loading ? "—" : integer.format(count)}</strong>
+              <small>{hint}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+      <section className="card ops operationPanel">
+        <div className="operationPanelHeading">
+          <h3>Productos y presentaciones</h3>
+          <span>
+            Las ventas se registran aunque el producto esté sin conteo.
+          </span>
+        </div>
+        <details className="moveForm">
+          <summary>Registrar entrada, salida o asignar sabor</summary>
+          <form className="deskTools" onSubmit={save}>
+            <label>
+              Producto
+              <select
+                required
+                name="id"
+                value={product?.id || ""}
+                onChange={(e) => {
+                  K("in");
+                  P(e.target.value);
+                }}
+              >
+                {[...new Set(items.map(group))].map((g) => (
+                  <optgroup key={g} label={g}>
+                    {items
+                      .filter((p) => group(p) === g)
+                      .map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.name}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            <label>
+              Movimiento
+              <select
+                name="type"
+                value={kind}
+                onChange={(e) => K(e.target.value)}
+              >
+                <option value="in">Entrada</option>
+                <option value="out">Salida</option>
+                {product && flavors(product) && (
+                  <option value="classify">
+                    Asignar sabor ({unclassified(product)} sin clasificar)
+                  </option>
+                )}
+                <option value="off">Desactivar control</option>
+              </select>
+            </label>
+            <label>
+              {product && flavors(product) && kind !== "off" && (
+                <>
+                  Sabor
+                  <select
+                    key={product.id + kind}
+                    name="flavor"
+                    required={needsFlavor(product) || kind === "classify"}
+                    defaultValue=""
+                  >
+                    <option value="">
+                      {needsFlavor(product) || kind === "classify"
+                        ? "Elige sabor"
+                        : "Sin clasificar"}
+                    </option>
+                    {Object.entries(flavors(product)).flatMap(([type, names]) =>
+                      names.split(",").map((name) => (
+                        <option key={type + name} value={type + " / " + name}>
+                          {type} · {name}
+                        </option>
+                      )),
+                    )}
+                  </select>
+                </>
+              )}
+            </label>
+            <label>
+              Unidades
+              <input
+                type="number"
+                name="qty"
+                required
+                min="1"
+                defaultValue="1"
+              />
+            </label>
+            <label>
+              {kind === "out" ? (
+                <>
+                  Causa de salida
+                  <select name="cause" required defaultValue="">
+                    <option value="" disabled>
+                      Elige una causa
+                    </option>
+                    {[
+                      "Merma",
+                      "Caducidad",
+                      "Daño",
+                      "Consumo interno",
+                      "Traslado",
+                      "Ajuste",
+                      "Otro",
+                    ].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </>
+              ) : null}
+            </label>
+            <label>
+              {kind === "out" ? "Explica qué ocurrió" : "Motivo"}
+              <input required name="reason" placeholder="Compra, merma…" />
+            </label>
+            <button>Registrar</button>
+            <div className="storeTabs quickUnits">
+              {[-1, 1, 5, 10].map((n) => (
                 <button
-                  key={b.id}
-                  aria-pressed={branch === b.id}
-                  onClick={() => switchBranch(b.id)}
+                  type="button"
+                  key={n}
+                  onClick={(e) => {
+                    const input = e.currentTarget.form.elements.qty;
+                    input.value = Math.max(1, Number(input.value) + n);
+                  }}
                 >
-                  {b.name}
+                  {n > 0 ? "+" : ""}
+                  {n}
                 </button>
               ))}
-        </div>
-        <h2>
-          Sucursal ·{branches.find((x) => x.id === branch)?.name} ·{" "}
-          {new Date().toLocaleDateString("es-MX", { dateStyle: "full" })}
-        </h2>
-        <div className="deskTools">
-          {["Inventario", "Bitácora"].map((n) => (
-            <button
-              key={n}
-              aria-pressed={n === view}
-              onClick={() => {
-                V(n);
-                Q("");
-              }}
-            >
-              {n}
-            </button>
-          ))}
-          {view === "Bitácora" && (
-            <button
-              onClick={() =>
-                exportEvents(
-                  events,
-                  branches.find((b) => b.id === branch)?.name || branch,
-                )
-              }
-            >
-              Descargar todo · CSV
-            </button>
-          )}
-        </div>
-        {view === "Inventario" && (
-          <>
-            <Units
-              key={events.length}
-              branch={branch}
-              branches={branches}
-              owner={user.role === "owner"}
-            />
-            <p>
-              Las ventas se cuentan siempre. Registra una entrada solo si deseas
-              descontar existencias físicas.
-            </p>
-            <details className="moveForm">
-              <summary>Registrar entrada, salida o asignar sabor</summary>
-              <form className="deskTools" onSubmit={save}>
-                <label>
-                  Producto
-                  <select
-                    required
-                    name="id"
-                    value={product?.id || ""}
-                    onChange={(e) => {
-                      K("in");
-                      P(e.target.value);
-                    }}
+              {kind === "in" &&
+                ["Compra", "Preparación", "Reposición"].map((r) => (
+                  <button
+                    type="button"
+                    key={r}
+                    onClick={(e) =>
+                      (e.currentTarget.form.elements.reason.value = r)
+                    }
                   >
-                    {[...new Set(items.map(group))].map((g) => (
-                      <optgroup key={g} label={g}>
-                        {items
-                          .filter((p) => group(p) === g)
-                          .map((x) => (
-                            <option key={x.id} value={x.id}>
-                              {x.name}
-                            </option>
-                          ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Movimiento
-                  <select
-                    name="type"
-                    value={kind}
-                    onChange={(e) => K(e.target.value)}
-                  >
-                    <option value="in">Entrada</option>
-                    <option value="out">Salida</option>
-                    {product && flavors(product) && (
-                      <option value="classify">
-                        Asignar sabor ({unclassified(product)} sin clasificar)
-                      </option>
-                    )}
-                    <option value="off">Desactivar control</option>
-                  </select>
-                </label>
-                <label>
-                  {product && flavors(product) && kind !== "off" && (
-                    <>
-                      Sabor
-                      <select
-                        key={product.id + kind}
-                        name="flavor"
-                        required={needsFlavor(product) || kind === "classify"}
-                        defaultValue=""
-                      >
-                        <option value="">
-                          {needsFlavor(product) || kind === "classify"
-                            ? "Elige sabor"
-                            : "Sin clasificar"}
-                        </option>
-                        {Object.entries(flavors(product)).flatMap(
-                          ([type, names]) =>
-                            names.split(",").map((name) => (
-                              <option
-                                key={type + name}
-                                value={type + " / " + name}
-                              >
-                                {type} · {name}
-                              </option>
-                            )),
-                        )}
-                      </select>
-                    </>
-                  )}
-                </label>
-                <label>
-                  Unidades
-                  <input
-                    type="number"
-                    name="qty"
-                    required
-                    min="1"
-                    defaultValue="1"
-                  />
-                </label>
-                <label>
-                  {kind === "out" ? (
-                    <>
-                      Causa de salida
-                      <select name="cause" required defaultValue="">
-                        <option value="" disabled>
-                          Elige una causa
-                        </option>
-                        {[
-                          "Merma",
-                          "Caducidad",
-                          "Daño",
-                          "Consumo interno",
-                          "Traslado",
-                          "Ajuste",
-                          "Otro",
-                        ].map((x) => (
-                          <option key={x}>{x}</option>
-                        ))}
-                      </select>
-                    </>
-                  ) : null}
-                </label>
-                <label>
-                  {kind === "out" ? "Explica qué ocurrió" : "Motivo"}
-                  <input required name="reason" placeholder="Compra, merma…" />
-                </label>
-                <button>Registrar</button>
-                <div className="storeTabs quickUnits">
-                  {[-1, 1, 5, 10].map((n) => (
-                    <button
-                      type="button"
-                      key={n}
-                      onClick={(e) => {
-                        const input = e.currentTarget.form.elements.qty;
-                        input.value = Math.max(1, Number(input.value) + n);
-                      }}
-                    >
-                      {n > 0 ? "+" : ""}
-                      {n}
-                    </button>
-                  ))}
-                  {kind === "in" &&
-                    ["Compra", "Preparación", "Reposición"].map((r) => (
-                      <button
-                        type="button"
-                        key={r}
-                        onClick={(e) =>
-                          (e.currentTarget.form.elements.reason.value = r)
-                        }
-                      >
-                        {r}
-                      </button>
-                    ))}
-                </div>
-              </form>
-            </details>
-            <p role="status">{msg}</p>
-          </>
-        )}
-        <input
-          type="search"
-          placeholder="Buscar producto, fecha o persona"
-          value={q}
-          onChange={(e) => Q(e.target.value)}
+                    {r}
+                  </button>
+                ))}
+            </div>
+          </form>
+        </details>
+        <p role="status">{msg}</p>
+
+        <StockGroups
+          {...{ items, branch, user, load, q, sold, status, minimum }}
+          setQuery={Q}
+          setStatus={setStatus}
         />
-        {view === "Inventario" ? (
-          <StockGroups {...{ items, branch, user, load, q, sold }} />
-        ) : (
-          events
-            .filter((x) =>
-              [stamp(x.date), x.actor, x.label, x.detail]
-                .join(" ")
-                .toLowerCase()
-                .includes(q.toLowerCase()),
-            )
-            .map((x, i) => (
-              <div className="best" key={i}>
-                <time>{stamp(x.date)}</time>
-                <b>{x.actor}</b>
-                <span>{x.label}</span>
-                <span>{x.detail}</span>
-              </div>
-            ))
-        )}
+      </section>
+      <section className="card ops operationPanel">
+        <Units
+          key={revision}
+          branch={branch}
+          branches={branches}
+          owner={user.role === "owner"}
+        />
       </section>
     </div>
   );

@@ -43,8 +43,8 @@ try {
   await p.keyboard.press("Escape");
   await p.click('[title="Inventario"]');
   await p.click('button:has-text("Bitácora")');
-  await p.waitForSelector('.ops .best:has-text("Verificados comprobantes")');
-  await p.waitForSelector('.ops .best:has-text("Reconteo con gerente")');
+  await p.waitForSelector('.activityTable tr:has-text("Verificados comprobantes")');
+  await p.waitForSelector('.activityTable tr:has-text("Reconteo con gerente")');
   console.log("PASS");
 } finally {
   await b.close();

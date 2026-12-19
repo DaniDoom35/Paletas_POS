@@ -48,9 +48,9 @@ try {
     );
   }
   await p.click('button:has-text("Bitácora")');
-  await p.waitForSelector('.ops .best:has-text("Asignación")');
+  await p.waitForSelector('.activityTable tr:has-text("Asignación")');
   const download = p.waitForEvent("download");
-  await p.click('button:has-text("Descargar todo")');
+  await p.getByRole("button", { name: "Exportar vista CSV" }).click();
   const d = await download;
   if (process.env.LOG_EXAMPLE) await d.saveAs(process.env.LOG_EXAMPLE);
   const data = await (

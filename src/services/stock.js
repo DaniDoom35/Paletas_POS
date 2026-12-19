@@ -9,6 +9,11 @@ export const flavorKey = (branch, p) =>
       ? "Aguas"
       : p.id);
 export const stockKey = (branch, id) => "stock:" + branch + ":" + id;
+export function stockStatus(product, minimum) {
+  if (!product.trackStock) return "sales";
+  if (Number(product.stock || 0) <= 0) return "empty";
+  return Number(product.stock) <= minimum ? "low" : "ready";
+}
 export async function catalog(branch) {
   const products = (await db.products.toArray()).filter(
     (p) => !p.deletedAt && (!p.branchIds || p.branchIds.includes(branch)),

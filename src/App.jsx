@@ -2,7 +2,8 @@ import { terminal } from "./db";
 import { fault } from "./services/log";
 import { prefs, demo } from "./mode";
 import Operations from "./views/Operations";
-import { Users, Boxes } from "lucide-react";
+import ActivityLog from "./views/ActivityLog";
+import { Users, Boxes, ClipboardList } from "lucide-react";
 import Drawer, { ClosedReceipt } from "./views/Drawer";
 import React, { useEffect, useState } from "react";
 import {
@@ -129,9 +130,6 @@ export default function App() {
               }}
             />
           </label>
-          <a href={demo ? "/" : "/?demo=1"}>
-            {demo ? "Salir de la demo" : "Explorar con datos de ejemplo"}
-          </a>
           {error && <small>{error}</small>}
         </form>
       </div>
@@ -156,7 +154,8 @@ export default function App() {
   const title = {
     cashier: "Punto de venta",
     manager: "Administración",
-    inventory: "Inventario y bitácora",
+    inventory: "Inventario",
+    activity: "Bitácora",
     users: "Usuarios y sucursales",
     catalog: "Catálogo y promociones",
     reports: "Reportes y cortes",
@@ -211,6 +210,14 @@ export default function App() {
               <small>Inventario</small>
             </button>
             <button
+              className={view === "activity" ? "nav active" : "nav"}
+              title="Bitácora"
+              onClick={() => setView("activity")}
+            >
+              <ClipboardList />
+              <small>Bitácora</small>
+            </button>
+            <button
               className={view === "users" ? "nav active" : "nav"}
               title="Usuarios"
               onClick={() => setView("users")}
@@ -238,13 +245,6 @@ export default function App() {
             </button>
           </>
         )}
-        <a
-          className="sampleLink"
-          target={demo ? "_self" : "_blank"}
-          href={demo ? "/" : "/?demo=1"}
-        >
-          {demo ? "Salir demo" : "Probar demo"}
-        </a>{" "}
       </aside>
       <main key={view} className="main">
         <header>
@@ -268,9 +268,11 @@ export default function App() {
               {online ? <Wifi size={15} /> : <WifiOff size={15} />}{" "}
               {online ? "Con internet" : "Modo sin conexión"}
             </span>
-            {owner && ["inventory", "cashier"].includes(view) ? (
+            {owner && ["inventory", "activity", "cashier"].includes(view) ? (
               <select
-                aria-label="Sucursal de caja"
+                aria-label={
+                  view === "cashier" ? "Sucursal de caja" : "Sucursal"
+                }
                 className="branchBadge"
                 value={activeBranch}
                 onChange={(e) => {
@@ -345,11 +347,18 @@ export default function App() {
           />
         ) : view === "inventory" ? (
           <Operations
-            switchBranch={chooseBranch}
             key={owner ? activeBranch : user.branchId}
             user={user}
             branches={branches}
             branch={owner ? activeBranch : user.branchId}
+          />
+        ) : view === "activity" ? (
+          <ActivityLog
+            key={owner ? activeBranch : user.branchId}
+            user={user}
+            branch={branches.find(
+              (b) => b.id === (owner ? activeBranch : user.branchId),
+            )}
           />
         ) : view === "users" ? (
           <AdminCatalogView key="users" staff />

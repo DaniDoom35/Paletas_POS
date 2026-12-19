@@ -33,7 +33,7 @@ Ejecuta npm ci, npm run build y node --test audit.test.js. Con npm run preview e
 
 ## Demostración aislada
 
-Abre /?demo=1 o pulsa Probar demo. Al primer acceso se generan siete días de datos ficticios en IndexedDB prime-sandbox-v1. La demo no usa Supabase ni prepara correos. Las pruebas se conservan en ese navegador. Salir demo vuelve a la sesión normal.
+En desarrollo, abre `/?demo=1` para cargar datos ficticios en una base aparte. Para ejecutar las pruebas sobre `npm run preview`, compila con `VITE_ENABLE_TEST_DEMO=1`. En PowerShell usa `$env:VITE_ENABLE_TEST_DEMO="1"` en la terminal de pruebas antes de compilar. La compilación normal desactiva este modo.
 
 El dueño puede registrar productos desde Inventario. Las salidas requieren causa y explicación. Los pedidos pausados pertenecen al empleado y la sucursal en el dispositivo. Al retomarlos se aplican los precios y promociones vigentes.
 
