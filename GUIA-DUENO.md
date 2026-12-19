@@ -1,5 +1,28 @@
 # Guía para dueño y gerencia
 
+## Preparar una caja en cada sucursal
+
+### Ensayo con datos ficticios
+
+1. En la computadora de prueba, abre `muestra-local/La-Michoacana-Demo.html` en Edge o Chrome. El archivo también se puede copiar a otra computadora. Si tienes el código fuente y necesitas regenerarlo, ejecuta `npm ci` y `node muestra/build.mjs` desde la raíz del proyecto.
+2. En el perfil de dueño de la muestra, abre **Usuarios → Acceso de esta caja → Sucursal autorizada**. Selecciona Centro o Norte y confirma con `9999`. Haz la asignación antes de abrir el primer turno.
+3. Cierra sesión. En Centro puedes entrar como Ana con `1234`. En Norte puedes entrar como Mario con `4101`. Registra una venta de prueba y revisa el ticket.
+4. Entra como dueño y abre **Tienda** para revisar la venta. Cada copia conserva sus propios datos en el navegador donde se probó.
+
+### Instalación para el negocio
+
+**Una sola vez.** Publica la app con HTTPS y conecta una base central de Supabase para el negocio. Registra las sucursales con nombre, dirección y código postal, y asigna los empleados a su tienda. Habilita el acceso del dueño a todas las sucursales y aplica los permisos por sucursal en el servidor. El alta central de dispositivos, la autenticación remota y la sincronización completa siguen pendientes en la versión actual.
+
+**En cada caja.**
+
+1. Prepara una computadora con Edge o Chrome y un perfil de navegador dedicado a la caja. Instala la impresora y haz una impresión de prueba desde el sistema operativo.
+2. Abre la dirección HTTPS de Paletas POS. Usa el icono **Instalar** de Edge o **Enviar, guardar y compartir → Instalar página como aplicación** en Chrome. El almacenamiento local lo crea la app al abrirla. No hace falta instalar Node.js ni PostgreSQL en las sucursales.
+3. Autoriza el dispositivo para su sucursal. Usa un nombre que identifique la caja, por ejemplo **Norte · Caja 01**. El flujo previsto para producción vincula esa caja desde la cuenta del dueño. Mientras tanto, **Usuarios → Acceso de esta caja** solo guarda la sucursal en el navegador actual.
+4. Entra con un empleado de esa tienda. Configura el ancho de papel y verifica que el ticket muestre la sucursal, dirección, cajero y total correctos.
+5. Antes de abrir al público, haz una venta de prueba sin internet, reconecta y busca su folio desde otro equipo con acceso de dueño. Debe aparecer una sola vez y en la sucursal correcta. Comprueba también que un empleado de la otra tienda no pueda entrar ni ver datos ajenos. En el celular del dueño, abre la misma dirección y entra con su cuenta personal.
+
+[Instalación en Edge](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/ux) · [Instalación en Chrome](https://support.google.com/chrome/answer/9658361?hl=es).
+
 ## Cancelaciones
 
 1. En **Caja → Mis tickets**, el vendedor abre una venta propia y pulsa **Solicitar cancelación**. Escribe el motivo y envía la solicitud. La venta sigue vigente.
