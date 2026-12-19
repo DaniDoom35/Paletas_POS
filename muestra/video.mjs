@@ -102,11 +102,8 @@ try {
   );
   await p.keyboard.press("Escape");
   await show(
-    "La prueba local es gratuita. Aquí puedes comparar opciones para operar en línea.",
-    async () => {
-      await p.click(".tourLogo");
-      await p.click("#tour nav button:last-child");
-    },
+    "Abre la guía desde el logo para volver a consultar los PIN de prueba.",
+    () => p.click(".tourLogo"),
     5000,
   );
   writeFileSync("muestra-local/guion.srt", captions);

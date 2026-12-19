@@ -10,8 +10,8 @@ try {
   p.setDefaultTimeout(3500);
   p.on("pageerror", (e) => console.log(e.message));
   await p.goto(pathToFileURL("muestra-local/La-Michoacana-Demo.html").href);
-  await p.click("#tour nav button:last-child");
-  assert.match(await p.innerText("#plans"), /450.00/);
+  assert.match(await p.innerText("#tour"), /PIN de prueba/);
+  assert.doesNotMatch(await p.innerText("#tour"), /Costo mensual|Presupuesto/);
   await p.click("#tour footer button");
   await p.click('.tile:has-text("Paleta de agua")');
   await p.click('[aria-label="Agua / Limón"]');
