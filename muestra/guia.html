@@ -1,0 +1,64 @@
+<!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La Michoacana · Demostración</title>
+<style>/*CSS*/</style>
+<style>
+#tour{margin:auto;width:min(900px,95vw);max-height:94dvh;border:0;padding:0;border-radius:24px;background:#fffdf9;color:#173e3d;box-shadow:0 22px 100px #123a3566;font:15px/1.48 system-ui;overflow:auto}
+#tour::backdrop{background:#112f30ad;backdrop-filter:blur(5px)}
+#tour .intro{display:flex;align-items:center;gap:18px;padding:24px 5%;background:#123f40;color:white}
+#tour .intro img{width:78px;border-radius:18px}
+#tour h2{font:750 clamp(21px,3vw,32px)/1.2 system-ui;color:inherit;margin:6px 0}
+#tour .intro small{letter-spacing:2px;color:#ffda92;font-size:11px;font-weight:bold}
+#tour .sheet{padding:20px 5%}
+#tour nav,#tour footer,#tour .costControls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#tour button{min-height:45px;padding:10px 16px;border-radius:12px;background:#edf2ef;color:#184d47;font:650 15px system-ui;cursor:pointer}
+#tour button[aria-pressed=true]{background:#08796b;color:white}
+#tour footer{justify-content:space-between;border-top:1px solid #e7e3dd;padding:16px 5%;background:white;position:sticky;bottom:0}
+#tour footer button{background:#b6214b;color:white;padding:14px 26px}
+#tour .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px;margin:18px 0}
+#tour article{background:#e5f5ed;border-radius:16px;padding:16px 18px}
+#tour article:nth-child(2){background:#fff0d4}
+#tour article:nth-child(3){background:#ffe7ed}
+#tour article:nth-child(4){background:#eeeafe}
+#tour article b{font-size:17px;display:block;margin-bottom:5px}
+#tour p{margin:12px 0}
+#tour input{width:84px;padding:10px;border:1px solid #abc6c0;border-radius:9px}
+#tour a{text-decoration:underline;color:#006759}
+#tour small{font-size:13px}
+.tourLogo{cursor:pointer;border:0;padding:0;background:none;flex-shrink:0}
+@media(max-width:520px){#tour .intro img{width:50px}#tour footer button{width:100%}#tour footer{position:static}}
+</style>
+<body><div id="root"></div>
+<dialog id="tour" aria-label="Demostración de La Michoacana">
+<div class="intro"><img src="LOGO" alt=""><div><small>LA MICHOACANA · NATURAL PRIME</small><h2>De la primera venta al corte</h2>Centro y Norte · Datos ficticios · Prueba local</div></div>
+<div class="sheet">
+<nav><button aria-pressed="true">Recorrido de 5 min</button><button aria-pressed="false">Costo mensual</button></nav>
+<div id="route">
+<div class="steps">
+<article><b>01　Sirve una paleta</b>En Caja, elige Paleta de agua, toca Limón y confirma. La promoción del 10 % baja el precio de $35 a $31.50.</article>
+<article><b>02　Cobra y revisa el ticket</b>Toca Cobrar, recibe $50 y activa Ver ticket en pantalla. Confirma el pago y devuelve $18.50. Guarda el folio.</article>
+<article><b>03　Compara las tiendas</b>En Tienda, alterna Centro y Norte. Busca el folio en Actividad del día de Centro. En Reportes, abre las ventas por cajero.</article>
+<article><b>04　Cuadra el cajón</b>Abre Corte de caja y revisa los tickets del turno. Si sólo hiciste esta venta con fondo cero, debes contar $31.50. Un resguardo reduce el efectivo en caja.</article>
+</div>
+<p><strong>Para probar otro rol</strong> cierra sesión e ingresa el PIN de muestra. Vendedor 1234 · Gerente 2345 · Dueño 9999.</p>
+<small>Los cambios se guardan en este navegador. Cada equipo tiene su propia muestra. No uses datos reales. La venta de prueba no envía cobros, correos ni impresión automática.</small>
+</div>
+<div id="plans" hidden>
+<p><strong>Propuesta para empezar con dos tiendas</strong> · Presupuesto en MXN. Ajusta el tipo de cambio y reparte el costo entre sucursales.</p>
+<div class="costControls"><label>Pesos por dólar <input id="rate" type="number" min="0.01" step=".01" value="18"></label><label>Tiendas <input id="stores" type="number" min="1" step="1" value="2"></label></div>
+<div class="steps">
+<article><b>Prueba local · $0</b>Usa este archivo con ventas ficticias. La caja y el panel del dueño comparten los datos en el mismo navegador.</article>
+<article><b>Piloto en línea · desde $0</b>Cloudflare Pages y Supabase Free. 500 MB de base de datos, sin respaldos automáticos incluidos. Preparar copias externas.</article>
+<article><b>Opción recomendada · 25 USD</b><strong data-usd="25"></strong><br>Cloudflare Pages gratuito y Supabase Pro para datos y respaldos diarios. Aprovecha la integración existente.</article>
+<article><b>Alternativa · mínimo 20 USD</b><strong data-usd="20"></strong><br>Railway Pro cobra por consumo. Requiere adaptar el servidor, permisos y copias de seguridad. El total puede subir.</article>
+</div>
+<small>Precios base de alternativas independientes. Cambio ilustrativo. No incluye impuestos, excedentes, equipo, desarrollo ni internet. Antes de operar hay que terminar sincronización, permisos por sucursal y pruebas de recuperación.</small>
+<p>Consultar tarifas de <a href="https://railway.com/pricing" target="_blank" rel="noopener">Railway</a>, <a href="https://supabase.com/pricing" target="_blank" rel="noopener">Supabase</a> y <a href="https://pages.cloudflare.com/" target="_blank" rel="noopener">Cloudflare</a>.</p>
+</div></div>
+<footer><small>Toca el logo superior para volver a esta guía.</small><button onclick="document.querySelector('#tour').close()">Probar el punto de venta →</button></footer>
+</dialog>
+<script>
+const tour=document.querySelector("#tour"),buttons=tour.querySelectorAll("nav button");
+buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(v=>v.setAttribute("aria-pressed",v===b));document.querySelector("#route").hidden=!!i;document.querySelector("#plans").hidden=!i});
+function estimate(){const r=document.querySelector("#rate"),n=document.querySelector("#stores");for(const el of tour.querySelectorAll("[data-usd]")){const total=r.value*el.dataset.usd;el.textContent=r.value>0&&n.value>0&&n.validity.valid?"$"+total.toFixed(2)+" al mes · $"+(total/n.value).toFixed(2)+" por tienda":"Revisa los valores"}}
+tour.oninput=estimate;estimate();tour.showModal()
+</script>
+<script type="module">/*APP*/</script></body></html>
