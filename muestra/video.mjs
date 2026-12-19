@@ -43,10 +43,10 @@ try {
     },
     2200,
   );
-  await show("La promoción se aplica sola. El cliente ahorra $3.50.", () =>
+  await show("Confirma el sabor para agregar el producto al ticket.", () =>
     p.click(".flavors .go"),
   );
-  await show("Recibimos $50. La caja calcula $18.50 de cambio.", async () => {
+  await show("Recibimos $50. La caja calcula $15.00 de cambio.", async () => {
     await p.click(".basket .go");
     await wait(800);
     await p.click(".notes button:nth-child(2)");

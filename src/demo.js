@@ -20,6 +20,7 @@ export async function examples() {
     })),
   );
   await db.transaction("rw", db.tables, async () => {
+    await db.promotions.delete("summer");
     if (await db.deviceConfig.get("examples")) return;
     await db.users.bulkAdd(extra);
     const team = (await db.users.toArray()).map((x) => ({
@@ -32,14 +33,6 @@ export async function examples() {
       date.setHours(h, m, 13, 0);
       return date.toISOString();
     };
-    await db.promotions.add({
-      id: "summer",
-      category: "Paletas",
-      name: "Paletas · 10% de descuento",
-      type: "percent",
-      percent: 10,
-      active: true,
-    });
     for (const branchId of [centro, norte]) {
       const actor = team.find((x) => x.branchId === branchId);
       for (const [i, p] of seedProducts.entries()) {
@@ -107,9 +100,7 @@ export async function examples() {
               flavor: group[0] + " / " + group[1].split(",")[k % 4],
             };
           });
-          const grossTotal = lines.reduce((n, x) => n + x.subtotal, 0),
-            discount = lines[1].price / 10,
-            total = grossTotal - discount;
+          const total = lines.reduce((n, x) => n + x.subtotal, 0);
           const actions =
             cancelled || (k === 1 && d === 2)
               ? [
@@ -140,9 +131,6 @@ export async function examples() {
             shiftId: shift.id,
             paymentMethod,
             total,
-            grossTotal,
-            discount,
-            offers: [{ id: "summer", name: "Paletas 10%", amount: discount }],
             cash: total,
             change: 0,
             cancelled,
