@@ -1,5 +1,7 @@
 # Presentación local de La Michoacana
 
+La [muestra en línea](https://danidoom35.github.io/Paletas_POS/) utiliza el HTML compilado de la rama `codex/demo-web`. Cada navegador guarda su propia prueba con datos ficticios.
+
 Desde la raíz del proyecto, ejecuta `node muestra/build.mjs` y después `node muestra/test.mjs`. Abre **muestra-local/La-Michoacana-Demo.html** con Edge o Chrome. Puedes compartir solo el HTML. No requiere servidor. Para empezar de cero, usa una ventana privada nueva tras cerrar las ventanas privadas anteriores.
 
 La muestra compila la aplicación con datos ficticios y guarda sus cambios en una base local separada. El logo superior abre el recorrido y el presupuesto. El archivo incluye PIN de ejemplo. No sirve como caja de producción ni comparte operaciones entre equipos.
