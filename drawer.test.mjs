@@ -34,18 +34,19 @@ try {
   );
   await p.keyboard.press("Escape");
   await p.click('[title="Inventario"]');
-  await p.click(".moveForm summary");
+
   for (const type of ["in", "classify"]) {
-    await p.selectOption(".ops [name=id]", "menu-0");
-    await p.selectOption(".ops [name=type]", type);
+    await p
+      .getByRole("button", { name: "Registrar movimiento", exact: true })
+      .click();
+    await p.selectOption(".stockEntry [name=id]", "menu-0");
+    await p.selectOption(".stockEntry [name=type]", type);
     if (type === "classify")
-      await p.selectOption(".ops [name=flavor]", "Agua / Mango");
-    await p.fill(".ops [name=qty]", type === "in" ? "5" : "3");
-    await p.fill(".ops [name=reason]", "Conteo inicial");
-    await p.click(".ops form.deskTools button");
-    await p.waitForFunction(
-      () => document.querySelector(".ops [name=reason]").value === "",
-    );
+      await p.selectOption(".stockEntry [name=flavor]", "Agua / Mango");
+    await p.fill(".stockEntry [name=qty]", type === "in" ? "5" : "3");
+    await p.fill(".stockEntry [name=reason]", "Conteo inicial");
+    await p.click(".stockEntry button[type=submit]");
+    await p.waitForSelector(".stockEntry", { state: "hidden" });
   }
   await p.click('button:has-text("Bitácora")');
   await p.waitForSelector('.activityTable tr:has-text("Asignación")');

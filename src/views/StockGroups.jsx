@@ -39,6 +39,7 @@ export default function StockGroups({
   minimum,
   setQuery,
   setStatus,
+  openEntry,
 }) {
   const [cat, C] = useState("Todas"),
     [msg, M] = useState(""),
@@ -338,6 +339,17 @@ export default function StockGroups({
           </button>
         </div>
         <div className="receiptBody">
+          {active && (
+            <button
+              className="operationExport"
+              onClick={() => {
+                detail.current.close();
+                openEntry(active.id);
+              }}
+            >
+              <Plus size={18} /> Registrar movimiento de este producto
+            </button>
+          )}
           {active && flavors(active) && (
             <>
               <label>
@@ -365,6 +377,12 @@ export default function StockGroups({
                   {Object.entries(active.byFlavor || {}).map(([k, n]) => (
                     <button key={k} onClick={() => F(k)}>
                       {k} · {n} uds.
+                      {!!active.reserveByFlavor?.[k] && (
+                        <small>
+                          Mostrador {n - active.reserveByFlavor[k]} · Reserva{" "}
+                          {active.reserveByFlavor[k]}
+                        </small>
+                      )}
                     </button>
                   ))}
                   {unclassified(active) > 0 && (
@@ -401,6 +419,11 @@ export default function StockGroups({
                   {m.named && (
                     <small>
                       Sabor {m.flavorBefore} → {m.flavorAfter}
+                    </small>
+                  )}
+                  {m.reserveBefore != null && (
+                    <small>
+                      Reserva {m.reserveBefore} → {m.reserveAfter}
                     </small>
                   )}
                   {m.stock != null && (

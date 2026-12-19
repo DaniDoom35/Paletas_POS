@@ -11,11 +11,14 @@ try {
   });
   await page.locator("input").fill("9999");
   await page.click('[title="Inventario"]');
-  await page.click(".moveForm summary");
-  await page.selectOption(".ops [name=id]", "menu-0");
-  await page.fill(".ops [name=qty]", "4");
-  await page.fill(".ops [name=reason]", "Compra");
-  await page.click(".ops form button");
+
+  await page
+    .getByRole("button", { name: "Registrar movimiento", exact: true })
+    .click();
+  await page.selectOption(".stockEntry [name=id]", "menu-0");
+  await page.fill(".stockEntry [name=qty]", "4");
+  await page.fill(".stockEntry [name=reason]", "Compra");
+  await page.click(".stockEntry button[type=submit]");
   await page.waitForSelector("text=4 uds.");
   await page.click('[title="Catálogo"]');
   await page.getByText("Promociones", { exact: true }).click();
@@ -141,7 +144,9 @@ try {
   await page.click('[title="Administración"]');
   assert.equal(await page.locator('[title="Catálogo"]').count(), 0);
   await page.fill("[name=counted]", "38.70");
-  await page.click(".cashCheck button[type=submit], .cashCheck button:not([type])");
+  await page.click(
+    ".cashCheck button[type=submit], .cashCheck button:not([type])",
+  );
   await page.waitForSelector("text=Diferencia $0.00");
   await page.click('[title="Reportes"]');
   await page.waitForSelector(".salesPanel");

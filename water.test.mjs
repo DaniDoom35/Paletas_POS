@@ -9,16 +9,17 @@ try {
   await p.fill(".login input", "9999");
   const nav = (t) => p.click('[title="' + t + '"]');
   await nav("Inventario");
-  await p.click(".moveForm summary");
+
   for (const flavor of ["Jamaica", "Horchata"]) {
-    await p.selectOption(".ops [name=id]", "menu-12");
-    await p.selectOption(".ops [name=flavor]", "Agua / " + flavor);
-    await p.fill(".ops [name=qty]", "5");
-    await p.fill(".ops [name=reason]", "Preparación");
-    await p.click(".ops form.deskTools button");
-    await p.waitForFunction(
-      () => document.querySelector(".ops [name=reason]").value === "",
-    );
+    await p
+      .getByRole("button", { name: "Registrar movimiento", exact: true })
+      .click();
+    await p.selectOption(".stockEntry [name=id]", "menu-12");
+    await p.selectOption(".stockEntry [name=flavor]", "Agua / " + flavor);
+    await p.fill(".stockEntry [name=qty]", "5");
+    await p.fill(".stockEntry [name=reason]", "Preparación");
+    await p.click(".stockEntry button[type=submit]");
+    await p.waitForSelector(".stockEntry", { state: "hidden" });
   }
   await nav("Caja");
   await p.click('.tile:has-text("Agua ½ litro")');

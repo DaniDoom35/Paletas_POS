@@ -32,6 +32,7 @@ export async function catalog(branch) {
             ...p,
             stock: stocks[i].stock,
             byFlavor: stocks[i].byFlavor,
+            reserveByFlavor: stocks[i].reserveByFlavor,
             trackStock: stocks[i].trackStock,
           }
         : p,
@@ -49,6 +50,8 @@ export async function adjust({
   flavor = "",
   restoreNamed = false,
   classify = false,
+  location = "counter",
+  transfer = false,
 }) {
   const p = await db.products.get(id);
   if (
@@ -70,6 +73,15 @@ export async function adjust({
   const before = (await db.deviceConfig.get(key)) || p;
   if (saleId && !returning && !before.trackStock) return false;
   if (
+    (location === "reserve" || transfer) &&
+    (p.category !== "Paletas" ||
+      !flavor ||
+      !Number.isSafeInteger(delta) ||
+      !delta ||
+      (transfer && !before.trackStock))
+  )
+    throw Error("Elige un sabor de paleta con unidades para este movimiento.");
+  if (
     classify &&
     (!flavor ||
       !Number.isSafeInteger(delta) ||
@@ -77,21 +89,40 @@ export async function adjust({
       delta > unclassified(before))
   )
     throw Error("Unidades sin clasificar disponibles: " + unclassified(before));
-  const stock = before.stock + (classify ? 0 : delta);
+  const stock = before.stock + (classify || transfer ? 0 : delta);
   if (!Number.isSafeInteger(stock) || stock < 0)
     throw Error("Existencia insuficiente: " + p.name);
   const trackStock = enabled ?? before.trackStock;
   const byFlavor = { ...before.byFlavor };
+  const reserveByFlavor = { ...before.reserveByFlavor };
   const named =
     Boolean(flavor) &&
-    (returning ? restoreNamed : delta > 0 || Object.hasOwn(byFlavor, flavor));
+    (returning
+      ? restoreNamed
+      : delta > 0 || Object.hasOwn(byFlavor, flavor) || transfer);
   const prior = named ? byFlavor[flavor] || 0 : unclassified(before);
-  if (prior + delta < 0)
+  const flavorAfter = prior + (transfer ? 0 : delta);
+  const reserveBefore = reserveByFlavor[flavor] || 0;
+  const reserveAfter =
+    reserveBefore + (location === "reserve" || transfer ? delta : 0);
+  if (reserveAfter < 0)
+    throw Error("Existencia insuficiente en reserva: " + flavor);
+  if (flavorAfter < reserveAfter)
     throw Error(
-      "Existencia insuficiente para " + (flavor || "unidades sin clasificar"),
+      "Existencia insuficiente para " +
+        (flavor || "unidades sin clasificar") +
+        (reserveBefore > 0 ? " en mostrador." : "."),
     );
-  if (named) byFlavor[flavor] = prior + delta;
-  await db.deviceConfig.put({ key, stock, trackStock, byFlavor });
+  if (named) byFlavor[flavor] = flavorAfter;
+  if (reserveAfter) reserveByFlavor[flavor] = reserveAfter;
+  else delete reserveByFlavor[flavor];
+  await db.deviceConfig.put({
+    key,
+    stock,
+    trackStock,
+    byFlavor,
+    reserveByFlavor,
+  });
   await db.inventoryMovements.add({
     id: crypto.randomUUID(),
     branchId: branch,
@@ -103,12 +134,25 @@ export async function adjust({
     flavor,
     named,
     flavorBefore: prior,
-    flavorAfter: prior + delta,
+    flavorAfter,
     before: before.stock,
     stock,
     trackStock,
-    delta: classify ? 0 : delta,
-    reason: classify ? "Asignación de " + delta + " uds. · " + reason : reason,
+    delta: classify || transfer ? 0 : delta,
+    ...(transfer || location === "reserve" || reserveBefore > 0
+      ? { reserveBefore, reserveAfter }
+      : {}),
+    reason: transfer
+      ? (delta < 0 ? "Reserva → Mostrador" : "Mostrador → Reserva") +
+        " · " +
+        Math.abs(delta) +
+        " uds. · " +
+        reason
+      : classify
+        ? "Asignación de " + delta + " uds. · " + reason
+        : location === "reserve"
+          ? "Reserva · " + reason
+          : reason,
     saleId,
   });
   return { named };
@@ -117,7 +161,10 @@ export function unclassified(p) {
   return p.stock - Object.values(p.byFlavor || {}).reduce((a, b) => a + b, 0);
 }
 export function available(p, flavor) {
-  return p.trackStock ? (p.byFlavor?.[flavor] ?? unclassified(p)) : Infinity;
+  return p.trackStock
+    ? (p.byFlavor?.[flavor] ?? unclassified(p)) -
+        (p.reserveByFlavor?.[flavor] || 0)
+    : Infinity;
 }
 export async function describeMoves(moves) {
   const names = new Map((await db.users.toArray()).map((u) => [u.id, u.name]));

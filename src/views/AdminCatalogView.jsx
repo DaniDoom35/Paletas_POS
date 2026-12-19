@@ -2,6 +2,7 @@ import { prefs, demo } from "../mode";
 import { AccessSettings, ResetPin } from "./AccessSettings";
 import { BranchCards } from "./BranchCards";
 import StaffRecord from "./StaffRecord";
+import DashboardBanner, { MetricRing } from "./DashboardBanner";
 import Products from "./Products";
 import Offers from "./Offers";
 import React, { useEffect, useState } from "react";
@@ -30,6 +31,13 @@ export default function AdminCatalogView({ staff = false }) {
     load();
   }, []);
   const branches = bs.filter((x) => x.active !== false);
+  const currentUsers = us.filter((account) => !account.deletedAt);
+  const enabledUsers = currentUsers.filter(
+    (account) => account.active !== false,
+  ).length;
+  const enabledPercent = currentUsers.length
+    ? Math.round((enabledUsers * 100) / currentUsers.length) + "%"
+    : "—";
   async function userAdd(e) {
     e.preventDefault();
     const f = new FormData(e.currentTarget),
@@ -97,6 +105,48 @@ export default function AdminCatalogView({ staff = false }) {
   }
   return (
     <div className="manager">
+      <DashboardBanner
+        section={
+          staff
+            ? "Personal · " +
+              (user.role === "owner"
+                ? "Todas las sucursales"
+                : bs.find((branch) => branch.id === user.branchId)?.name ||
+                  "Sucursal")
+            : "Configuración de ventas"
+        }
+        title={staff ? "Equipo y accesos" : "Catálogo y promociones"}
+        description={
+          staff
+            ? "Administra accesos y consulta el historial de cada empleado."
+            : "Administra productos, sucursales y ofertas vigentes."
+        }
+        tone={staff ? "sky" : "peach"}
+      >
+        <div className="bannerMetric">
+          {staff && (
+            <MetricRing
+              value={enabledPercent}
+              total={currentUsers.length}
+              series={[{ count: enabledUsers, color: "#427ab8" }]}
+            />
+          )}
+          <div>
+            <b>
+              {staff
+                ? enabledUsers + " usuarios activos"
+                : ps.filter(
+                    (product) => !product.deletedAt && product.active !== false,
+                  ).length + " productos activos"}
+            </b>
+            <small>
+              {staff
+                ? currentUsers.length + " perfiles vigentes"
+                : branches.length + " sucursales activas"}
+            </small>
+          </div>
+        </div>
+      </DashboardBanner>
       <div className="card">
         {!staff && (
           <div className="adminTabs">

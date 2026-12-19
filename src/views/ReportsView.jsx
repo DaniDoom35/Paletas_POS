@@ -1,5 +1,6 @@
 import { folio } from "../services/drawer";
 import CutList from "./CutList";
+import DashboardBanner, { MetricRing } from "./DashboardBanner";
 
 import React, { useEffect, useState } from "react";
 import { db } from "../db";
@@ -51,6 +52,10 @@ export default function ReportsView({ tick, store, chooseBranch }) {
   const total = rows
     .filter((x) => !x.cancelled)
     .reduce((a, x) => a + x.total, 0);
+  const validCount = rows.filter((sale) => !sale.cancelled).length;
+  const validPercent = rows.length
+    ? Math.round((validCount * 100) / rows.length) + "%"
+    : "—";
   function exportCsv() {
     const rowsCsv = [
       "Sucursal,Fecha,Usuario,Turno,Folio,Ticket,Total,Metodo,Estado",
@@ -69,6 +74,33 @@ export default function ReportsView({ tick, store, chooseBranch }) {
   const [section, show] = useState("Ventas");
   return (
     <div className="manager reports">
+      <DashboardBanner
+        section={
+          "Resultados · " +
+          (b.find((location) => location.id === branch)?.name ||
+            "Todas las sucursales")
+        }
+        title="Reportes de ventas y caja"
+        description="Consulta los tickets, los resultados por cajero y los cortes."
+        tone="violet"
+      >
+        <div className="bannerMetric">
+          <MetricRing
+            value={validPercent}
+            total={rows.length}
+            series={[
+              { count: validCount, color: "#358b78" },
+              { count: rows.length - validCount, color: "#c75774" },
+            ]}
+          />
+          <div>
+            <b>{mx(total)} en ventas netas</b>
+            <small>
+              {validCount} de {rows.length} tickets vigentes
+            </small>
+          </div>
+        </div>
+      </DashboardBanner>
       <div className="reportNav">
         {["Ventas", "Resumen", "Cortes de caja"].map((n) => (
           <button key={n} aria-pressed={n === section} onClick={() => show(n)}>

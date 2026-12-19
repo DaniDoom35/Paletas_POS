@@ -1,0 +1,363 @@
+.dashboardBanner {
+  margin-bottom: 16px;
+}
+.operationsDashboard .dashboardBanner {
+  margin-bottom: 0;
+}
+.dashboardBanner[data-tone="sky"] {
+  background: #e5eefb;
+  border-color: #d2e2f9;
+}
+.dashboardBanner[data-tone="peach"] {
+  background: #fbecdb;
+  border-color: #f2dcc0;
+}
+.dashboardBanner[data-tone="violet"] {
+  background: #efebfa;
+  border-color: #dfd8ef;
+}
+.dashboardBanner h2 {
+  font-size: clamp(23px, 3vw, 34px);
+  margin: 4px 0 8px;
+  color: #163936;
+}
+.dashboardBanner .bannerMetric {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-radius: 16px;
+  padding: 12px 16px;
+  background: #ffffff80;
+}
+.bannerMetric small {
+  display: block;
+  color: #4d6764;
+}
+.metricRing {
+  flex: 0 0 auto;
+  width: 62px;
+  height: 62px;
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+}
+.metricRing > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.metricRing .ringTrack {
+  stroke: #dce7e4;
+  stroke-width: 5;
+  fill: none;
+}
+.metricRing > strong {
+  position: relative;
+  font-size: 16px;
+  color: #214743;
+  font-variant-numeric: tabular-nums;
+}
+.operationsDashboard .operationMetric .metricRing > strong {
+  font-size: 15px;
+  line-height: 1;
+  margin: 0;
+}
+.operationsDashboard .operationMetric:has(.metricRing) {
+  align-items: center;
+}
+.historyMetrics,
+.staffSummary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.staffSummary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.historyMetrics > div,
+.staffSummary > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid #dceae6;
+  background: #f6fbf9;
+  min-width: 0;
+}
+.historyMetrics span:not(.metricRing),
+.staffSummary small {
+  display: block;
+  color: #4d6764;
+  font-size: 13px;
+}
+.historyMetrics b,
+.staffSummary b {
+  display: block;
+  color: #224744;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+dialog.saleDialog.staffRecord.staffHistory {
+  width: min(960px, calc(100vw - 20px));
+  max-height: min(90dvh, 840px);
+}
+.staffHistory .saleTitle {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.staffHistory .staffTabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.staffHistory .staffTabs button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px;
+}
+dialog.staffHistory .employeePager button {
+  width: auto;
+  flex: 0 0 auto;
+}
+dialog.staffHistory .employeePager span {
+  flex: 1;
+  text-align: center;
+}
+dialog.staffHistory .employeeTable .historyOpen {
+  width: auto;
+  min-height: 36px;
+  text-align: left;
+  padding: 4px 8px;
+  border-color: transparent;
+}
+.staffHistory .staffTabs button[aria-pressed="true"] {
+  background: #007a6b;
+  color: white;
+}
+.employeeFilters {
+  display: grid;
+  grid-template-columns: minmax(105px, 1.4fr) repeat(3, minmax(108px, 1fr));
+  gap: 9px;
+  margin: 12px 0;
+}
+.employeeFilters label {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+  color: #4d6764;
+}
+.employeeFilters :is(input, select) {
+  width: 100%;
+  min-height: 44px;
+  min-width: 0;
+  border: 1px solid #d6e7e1;
+  border-radius: 9px;
+  background: white;
+  padding: 7px 9px;
+}
+.employeeTable {
+  overflow: auto;
+  border: 1px solid #dceae6;
+  border-radius: 12px;
+}
+.employeeTable table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+.employeeTable th {
+  background: #edf5f2;
+  font-size: 13px;
+  color: #335853;
+}
+.employeeTable :is(th, td) {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e5eeeb;
+}
+.employeeTable tr:last-child td {
+  border-bottom: 0;
+}
+.employeeTable tr:hover td {
+  background: #f6faf8;
+}
+.employeeTable time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.employeeTable button.historyOpen {
+  color: #096c5f;
+  font-weight: 700;
+  background: transparent;
+  padding: 6px;
+  min-height: 36px;
+}
+.employeeTable td:last-child {
+  white-space: nowrap;
+}
+.employeePager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.employeePager button {
+  background: #edf5f2;
+  color: #19524a;
+  min-height: 44px;
+  padding: 7px 12px;
+  border-radius: 9px;
+}
+.employeePager button:disabled {
+  opacity: 0.42;
+}
+
+@media (max-width: 640px) {
+  .employeeFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .historyMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .historyMetrics .metricRing {
+    width: 42px;
+    height: 42px;
+  }
+  .historyMetrics .metricRing > strong {
+    font-size: 12px;
+  }
+  .staffHistory .staffTabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .employeeTable .employeeSecondary {
+    display: none;
+  }
+  .employeeTable :is(td, th) {
+    padding: 7px;
+  }
+  .employeeTable time {
+    white-space: normal;
+  }
+  .operationsDashboard .operationMetric:has(.metricRing) {
+    align-items: flex-start;
+  }
+}
+
+.stockEntry.saleDialog {
+  width: min(780px, calc(100vw - 20px));
+}
+.stockEntryBody fieldset {
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.stockEntryBody legend {
+  color: #55746c;
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 8px;
+  padding: 0;
+}
+.stockEntryFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 13px;
+}
+.stockEntryBody label {
+  display: grid;
+  gap: 5px;
+  color: #41635a;
+  font-size: 13px;
+  min-width: 0;
+}
+.ops .stockEntryBody :is(select, input) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #cfe2d9;
+  border-radius: 10px;
+  color: #183c35;
+  background: white;
+  padding: 7px 10px;
+}
+.stockEntryLine {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(175px, auto) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 10px;
+  margin-bottom: 9px;
+  background: #eef7f3;
+  border-radius: 11px;
+}
+.stockQuantity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 5px;
+}
+.stockQuantity label {
+  width: 82px;
+  flex: 0 0 82px;
+}
+.stockQuantity > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ops .stockEntryBody button:is(.addStockLine, .removeStockLine),
+.ops .stockEntryBody .stockQuantity button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: #e8f3ee;
+  color: #1b6257;
+  min-height: 44px;
+  min-width: 40px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  font-weight: 650;
+}
+.stockEntryBody button.removeStockLine {
+  align-self: end;
+  background: #ffe7ed;
+  color: #982444;
+}
+.stockEntryBody .addStockLine {
+  margin-bottom: 12px;
+}
+.stockEntryHint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: #32685b;
+  margin: 0 0 12px;
+}
+.stockEntryHint svg {
+  flex: 0 0 auto;
+}
+.stockEntryError {
+  color: #9a2848;
+}
+@media (max-width: 640px) {
+  .stockEntryLine {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .stockEntryLine > label {
+    grid-column: 1 / -1;
+  }
+}

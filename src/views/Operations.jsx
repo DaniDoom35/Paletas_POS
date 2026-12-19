@@ -1,11 +1,18 @@
-import React, { useState, useEffect } from "react";
-import { Package, CircleAlert, PackageX, ClipboardCheck } from "lucide-react";
+import React, { useState, useEffect, useRef } from "react";
+import {
+  Package,
+  CircleAlert,
+  PackageX,
+  ClipboardCheck,
+  Plus,
+} from "lucide-react";
 import { db } from "../db";
 import { fault } from "../services/log";
-import { adjust, catalog, stockStatus, unclassified } from "../services/stock";
-import { flavors, needsFlavor } from "./Treat";
+import { catalog, stockStatus } from "../services/stock";
+import StockEntry from "./StockEntry";
+import DashboardBanner, { MetricRing } from "./DashboardBanner";
 import { Units } from "./StoreInfo";
-import StockGroups, { group } from "./StockGroups";
+import StockGroups from "./StockGroups";
 import "./operations.css";
 
 const integer = new Intl.NumberFormat("es-MX");
@@ -14,14 +21,14 @@ export default function Operations({ user, branch, branches }) {
   const [items, I] = useState([]);
   const [msg, M] = useState("");
   const [q, Q] = useState("");
-  const [kind, K] = useState("in");
+  const entryModal = useRef(null);
+  const [entrySession, setEntrySession] = useState(0);
   const [selected, P] = useState("");
   const [status, setStatus] = useState("all");
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const currentBranch = branches.find((b) => b.id === branch);
   const minimum = currentBranch?.lowStock ?? 8;
-  const product = items.find((x) => x.id === selected) || items[0];
   const active = items.filter((x) => x.active !== false);
   const counted = active.filter((x) => x.trackStock);
   const low = counted.filter((x) => stockStatus(x, minimum) === "low");
@@ -66,68 +73,32 @@ export default function Operations({ user, branch, branches }) {
       alive = false;
     };
   }, [branch, revision]);
-  async function save(e) {
-    e.preventDefault();
-    const form = e.currentTarget,
-      f = new FormData(form);
-    const reason =
-        (f.get("cause") ? f.get("cause") + " · " : "") + f.get("reason").trim(),
-      type = f.get("type");
-    if (!f.get("reason").trim()) return M("Escribe el motivo");
-    try {
-      await db.transaction(
-        "rw",
-        db.products,
-        db.deviceConfig,
-        db.inventoryMovements,
-        () =>
-          adjust({
-            branch,
-            user,
-            id: f.get("id"),
-            flavor: f.get("flavor") || "",
-            delta:
-              type === "off"
-                ? 0
-                : Number(f.get("qty")) * (type === "out" ? -1 : 1),
-            reason,
-            classify: type === "classify",
-            enabled: type !== "off",
-          }),
-      );
-      form.reset();
-      K("in");
-      P(type === "in" ? f.get("id") : "");
-      M(
-        "Movimiento registrado · " +
-          product.name +
-          " · " +
-          (f.get("flavor") || reason),
-      );
-      load();
-    } catch (err) {
-      fault("Operations", err);
-      M(err.message);
-    }
+  function openEntry(productId = "") {
+    P(productId);
+    setEntrySession((value) => value + 1);
+    M("");
   }
+  useEffect(() => {
+    if (entrySession && entryModal.current && !entryModal.current.open)
+      entryModal.current.showModal();
+  }, [entrySession]);
   return (
     <div className="manager operationsDashboard">
-      <section className="operationHero">
-        <div>
-          <p className="operationKicker">
-            Existencias · {currentBranch?.name || "Sucursal"}
-          </p>
-          <h2>Resumen de inventario</h2>
-          <p>Revisa qué está disponible y qué necesita reposición.</p>
-        </div>
-        <div className="inventoryHealth">
-          <div
-            className="inventoryRing"
-            style={{ "--coverage": percent ?? 0 }}
-            aria-hidden="true"
-          >
-            <strong>{loading || percent === null ? "—" : percent + "%"}</strong>
-          </div>
+      <DashboardBanner
+        section={"Existencias · " + (currentBranch?.name || "Sucursal")}
+        title="Resumen de inventario"
+        description="Revisa existencias y pendientes de reposición."
+      >
+        <div className="bannerMetric">
+          <MetricRing
+            value={loading || percent === null ? "—" : percent + "%"}
+            total={counted.length}
+            series={[
+              { count: ready, color: "#16866f" },
+              { count: low.length, color: "#d79334" },
+              { count: empty.length, color: "#c75875" },
+            ]}
+          />
           <div>
             <b>Con existencias suficientes</b>
             <small>
@@ -142,7 +113,7 @@ export default function Operations({ user, branch, branches }) {
             </small>
           </div>
         </div>
-      </section>
+      </DashboardBanner>
       <div className="operationMetrics">
         {[
           {
@@ -151,6 +122,9 @@ export default function Operations({ user, branch, branches }) {
             count: units,
             hint: counted.length + " presentaciones con conteo",
             key: "tracked",
+            value: counted.length,
+            base: active.length,
+            color: "#16866f",
             tone: "green",
           },
           {
@@ -161,6 +135,9 @@ export default function Operations({ user, branch, branches }) {
               ? "De 1 a " + minimum + " unidades"
               : "Mínimo de sucursal en 0",
             key: "low",
+            value: low.length,
+            base: counted.length,
+            color: "#b27429",
             tone: "amber",
           },
           {
@@ -169,6 +146,9 @@ export default function Operations({ user, branch, branches }) {
             count: empty.length,
             hint: "Presentaciones sin unidades",
             key: "empty",
+            value: empty.length,
+            base: counted.length,
+            color: "#c75875",
             tone: "rose",
           },
           {
@@ -177,9 +157,12 @@ export default function Operations({ user, branch, branches }) {
             count: active.length - counted.length,
             hint: "Sin control físico",
             key: "sales",
+            value: active.length - counted.length,
+            base: active.length,
+            color: "#427ab8",
             tone: "blue",
           },
-        ].map(({ Icon, label, count, hint, key, tone }) => (
+        ].map(({ Icon, label, count, hint, key, tone, value, base, color }) => (
           <button
             type="button"
             className="operationMetric"
@@ -188,9 +171,17 @@ export default function Operations({ user, branch, branches }) {
             aria-pressed={status === key}
             onClick={() => setStatus(key)}
           >
-            <span className="metricIcon">
-              <Icon size={20} />
-            </span>
+            {base ? (
+              <MetricRing
+                value={Math.round((value * 100) / base) + "%"}
+                total={base}
+                series={[{ count: value, color }]}
+              />
+            ) : (
+              <span className="metricIcon">
+                <Icon size={20} />
+              </span>
+            )}
             <span>
               <small>{label}</small>
               <strong>{loading ? "—" : integer.format(count)}</strong>
@@ -206,149 +197,40 @@ export default function Operations({ user, branch, branches }) {
             Las ventas se registran aunque el producto esté sin conteo.
           </span>
         </div>
-        <details className="moveForm">
-          <summary>Registrar entrada, salida o asignar sabor</summary>
-          <form className="deskTools" onSubmit={save}>
-            <label>
-              Producto
-              <select
-                required
-                name="id"
-                value={product?.id || ""}
-                onChange={(e) => {
-                  K("in");
-                  P(e.target.value);
-                }}
-              >
-                {[...new Set(items.map(group))].map((g) => (
-                  <optgroup key={g} label={g}>
-                    {items
-                      .filter((p) => group(p) === g)
-                      .map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.name}
-                        </option>
-                      ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-            <label>
-              Movimiento
-              <select
-                name="type"
-                value={kind}
-                onChange={(e) => K(e.target.value)}
-              >
-                <option value="in">Entrada</option>
-                <option value="out">Salida</option>
-                {product && flavors(product) && (
-                  <option value="classify">
-                    Asignar sabor ({unclassified(product)} sin clasificar)
-                  </option>
-                )}
-                <option value="off">Desactivar control</option>
-              </select>
-            </label>
-            <label>
-              {product && flavors(product) && kind !== "off" && (
-                <>
-                  Sabor
-                  <select
-                    key={product.id + kind}
-                    name="flavor"
-                    required={needsFlavor(product) || kind === "classify"}
-                    defaultValue=""
-                  >
-                    <option value="">
-                      {needsFlavor(product) || kind === "classify"
-                        ? "Elige sabor"
-                        : "Sin clasificar"}
-                    </option>
-                    {Object.entries(flavors(product)).flatMap(([type, names]) =>
-                      names.split(",").map((name) => (
-                        <option key={type + name} value={type + " / " + name}>
-                          {type} · {name}
-                        </option>
-                      )),
-                    )}
-                  </select>
-                </>
-              )}
-            </label>
-            <label>
-              Unidades
-              <input
-                type="number"
-                name="qty"
-                required
-                min="1"
-                defaultValue="1"
-              />
-            </label>
-            <label>
-              {kind === "out" ? (
-                <>
-                  Causa de salida
-                  <select name="cause" required defaultValue="">
-                    <option value="" disabled>
-                      Elige una causa
-                    </option>
-                    {[
-                      "Merma",
-                      "Caducidad",
-                      "Daño",
-                      "Consumo interno",
-                      "Traslado",
-                      "Ajuste",
-                      "Otro",
-                    ].map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
-                </>
-              ) : null}
-            </label>
-            <label>
-              {kind === "out" ? "Explica qué ocurrió" : "Motivo"}
-              <input required name="reason" placeholder="Compra, merma…" />
-            </label>
-            <button>Registrar</button>
-            <div className="storeTabs quickUnits">
-              {[-1, 1, 5, 10].map((n) => (
-                <button
-                  type="button"
-                  key={n}
-                  onClick={(e) => {
-                    const input = e.currentTarget.form.elements.qty;
-                    input.value = Math.max(1, Number(input.value) + n);
-                  }}
-                >
-                  {n > 0 ? "+" : ""}
-                  {n}
-                </button>
-              ))}
-              {kind === "in" &&
-                ["Compra", "Preparación", "Reposición"].map((r) => (
-                  <button
-                    type="button"
-                    key={r}
-                    onClick={(e) =>
-                      (e.currentTarget.form.elements.reason.value = r)
-                    }
-                  >
-                    {r}
-                  </button>
-                ))}
-            </div>
-          </form>
-        </details>
-        <p role="status">{msg}</p>
-
+        <button
+          type="button"
+          className="operationExport"
+          disabled={!items.length}
+          onClick={() => openEntry()}
+        >
+          <Plus size={18} /> Registrar movimiento
+        </button>
+        {msg && <p role="status">{msg}</p>}
+        <StockEntry
+          key={entrySession}
+          modal={entryModal}
+          items={items}
+          productId={selected}
+          setProduct={P}
+          branch={branch}
+          branchName={currentBranch?.name || "Sucursal"}
+          user={user}
+          onSaved={(count, name) => {
+            M(
+              (count === 1
+                ? "Movimiento registrado"
+                : count + " movimientos registrados") +
+                " · " +
+                name,
+            );
+            load();
+          }}
+        />
         <StockGroups
           {...{ items, branch, user, load, q, sold, status, minimum }}
           setQuery={Q}
           setStatus={setStatus}
+          openEntry={openEntry}
         />
       </section>
       <section className="card ops operationPanel">

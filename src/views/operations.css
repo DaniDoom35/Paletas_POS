@@ -34,36 +34,9 @@
   font-weight: 700;
   color: #2b655d;
 }
-.inventoryHealth {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  padding: 14px 19px;
-  border-radius: 16px;
-  background: #f5fdf9;
-}
-.inventoryHealth small,
 .operationMetric small {
   display: block;
   color: var(--operation-muted);
-}
-.inventoryRing {
-  display: grid;
-  place-items: center;
-  width: 76px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: conic-gradient(#16866f calc(var(--coverage) * 1%), #deeee8 0);
-  flex: 0 0 auto;
-}
-.inventoryRing strong {
-  display: grid;
-  place-items: center;
-  width: 60px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #f5fdf9;
-  font-size: 19px;
 }
 .operationMetrics {
   display: grid;

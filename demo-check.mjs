@@ -32,12 +32,15 @@ try {
   await p.fill(".ops dialog[open] [name=price]", "95");
   await p.fill(".ops dialog[open] [name=qty]", "10");
   await p.click(".ops dialog[open] .pinkBtn");
-  await p.click(".moveForm summary");
-  await p.selectOption(".ops [name=id]", { label: "Helado 4 bolas" });
-  await p.selectOption(".ops [name=type]", "out");
-  await p.selectOption(".ops [name=cause]", "Daño");
-  await p.fill(".ops [name=reason]", "Revisión prueba");
-  await p.click(".ops form.deskTools button");
+
+  await p
+    .getByRole("button", { name: "Registrar movimiento", exact: true })
+    .click();
+  await p.selectOption(".stockEntry [name=id]", { label: "Helado 4 bolas" });
+  await p.selectOption(".stockEntry [name=type]", "out");
+  await p.selectOption(".stockEntry [name=cause]", "Daño");
+  await p.fill(".stockEntry [name=reason]", "Revisión prueba");
+  await p.click(".stockEntry button[type=submit]");
   await p.waitForSelector("text=Movimiento registrado");
   await p.getByRole("button", { name: "Bitácora" }).click();
   await p.waitForSelector("text=Daño · Revisión prueba");
@@ -47,8 +50,7 @@ try {
   console.log("tickets", await p.locator(".salesPanel .saleRow").count());
   await p.getByText("Ventas por cajero", { exact: true }).click();
   await p.click(".employee>button");
-  await p.click(".history summary");
-  await p.waitForSelector(".history .saleRow");
+  await p.waitForSelector(".history .historyOpen");
   await p.screenshot({ path: "history.png" });
   await p.goto("http://localhost:4173/");
   await p.waitForSelector(".login");

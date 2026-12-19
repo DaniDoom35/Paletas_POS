@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { loadSales } from "../services/loadSales";
 import { db } from "../db";
 import { Download } from "lucide-react";
+import DashboardBanner, { MetricRing } from "./DashboardBanner";
 const money = (n) =>
   n.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 const day = (d) => new Date(d).toLocaleDateString("sv-SE");
@@ -75,14 +76,31 @@ export default function ManagerView({ tick, navigate, store, setStore }) {
   return (
     <div className="manager desk">
       <section className="card">
-        <h2>Resumen diario · {names.get(branch) || "Todas las sucursales"}</h2>
+        <DashboardBanner
+          section={names.get(branch) || "Todas las sucursales"}
+          title="Resumen diario"
+          description={status + " · " + (owner ? "Dueño" : "Gerente")}
+        >
+          <div className="bannerMetric">
+            <MetricRing
+              value={valid.length}
+              total={rows.length}
+              series={[
+                { count: valid.length, color: "#16866f" },
+                { count: rows.length - valid.length, color: "#c75774" },
+              ]}
+            />
+            <div>
+              <b>{money(total)} en ventas netas</b>
+              <small>
+                {valid.length} de {rows.length} tickets vigentes
+              </small>
+            </div>
+          </div>
+        </DashboardBanner>
         {owner && branch && (
           <StoreInfo key={branch} branch={branch} user={user} />
         )}{" "}
-        <p>
-          {status} ·{" "}
-          {owner ? "Dueño" : "Gerente de " + (names.get(branch) || branch)}
-        </p>
         <div className="deskTools">
           {owner && (
             <div className="storeTabs">

@@ -35,6 +35,7 @@ La cancelación en el POS no mueve dinero en el banco ni en la terminal. Documen
 ## Sucursales y existencias
 
 - En **Inventario**, las tarjetas filtran las presentaciones activas que están bajas, agotadas o sin conteo. El círculo muestra el porcentaje de presentaciones con conteo que superan el mínimo de su sucursal.
+- Para contar paletas, abre **Inventario → Registrar movimiento**, elige la presentación y selecciona **Mostrador** o **Reserva (refri)**. Usa **Añadir otro sabor** para registrar el lote de una sola vez. Al surtir, selecciona **Traslado entre ubicaciones → Reserva → Mostrador**. El traslado conserva la existencia total. Las ventas descuentan del mostrador.
 - En **Bitácora**, filtra por tipo, responsable o fechas. Abre una operación para consultar su información completa o exporta la selección a CSV.
 
 - Elige una sucursal en **Tienda**. En **Datos del ticket** guarda el domicilio y el código postal para las nuevas ventas de esa caja. Se conserva el texto de la venta al reimprimir.

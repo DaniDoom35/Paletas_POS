@@ -77,7 +77,7 @@ try {
   await click(".staffRecord[open] .redBtn");
   await click('button:has-text("Eliminados")');
   await click('.profile:has-text("Mario") button:has-text("Historial")');
-  await p.waitForSelector(".staffRecord[open] .saleRow");
+  await p.waitForSelector(".staffRecord[open] .historyOpen");
   await p.keyboard.press("Escape");
   await click(".logoutButton");
   await login("1234");
